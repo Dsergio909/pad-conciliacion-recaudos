@@ -56,14 +56,15 @@ Lee la configuración, llama a los demás en orden y SIEMPRE escribe la fila de 
 | 3 | `Set variable` | `EstadoCorrida` = `OK` · `MensajeError` = vacío · `Avisos` = vacío · contadores en 0 (`ArchivosLeidos`, `ArchivosRepetidos`, `ArchivosCuarentena`, `FilasLeidas`, `FilasAceptadas`, `FilasRechazadas`) | | |
 | 4 | `On block error` (Name: `Corrida`) | Retry policy: None · Handle flow terminating errors: activado · al fallar: seguir al final del bloque y poner `EstadoCorrida` = `FALLO` | | ver «Errores» abajo |
 | 4.1 | `Read text from file` | File path: `%RutaConfig%` · Store content as: List (each line is a list item) · Encoding: UTF-8 | `FileContents` → `LineasConfig` | sale del bloque: `FALLO` |
-| 4.2 | `If file exists` | `%RaizDemo%\control\config_escenario.txt` (después de 4.4 para `raiz_demo`) → `Read text from file` y se ponen sus líneas ANTES de las de `config.txt` (`Merge lists`) | | |
-| 4.3 | `For each` | sobre `LineasConfig`: se salta la línea si `Starts with` `#` o `Is empty`; la clave es lo que va antes del PRIMER `=` y el valor todo lo demás (`Parse text` + `Get subtext`), porque `url_trm` lleva `=` dentro | clave y valor | |
-| 4.4 | `If` + `Set variable` | por clave: `raiz_demo`→`RaizDemo`, `repo`→`Repo`, `fecha_corte`→`FechaCorte`, `url_trm`→`UrlTrm`, `reintentos_trm`→`ReintentosTrm`, `tolerancia_cop`→`TolCop`, `tolerancia_usd_pct`→`TolUsdPct`, `build_pad`→`BuildPad`. **Gana la primera vez que sale la clave**: antes de asignar, `If` la variable `Is empty` | | |
-| 4.5 | `If file exists` | `%RaizDemo%\control\corrida.txt` → `Read text from file` (Store content as: Single text value) + `Trim text` | `IdCorrida` | |
-| 4.6 | `Else` | `Convert datetime to text` de `Inicio` con formato `yyyyMMdd_HHmmss` y `Set variable` `IdCorrida` = `PAD_%texto%` | | |
-| 4.7 | `Run subflow` | `Preparar` | | |
-| 4.8 | `Run subflow` | `Leer_y_validar` | | |
-| 4.9 | `If` | `ArchivosLeidos` > 0 → `Run subflow` `Conciliar` y `Run subflow` `Publicar`. Si es 0 (escenario `repetido`: todo es repetido o va a cuarentena), no se reescribe la conciliación, los rechazos ni el Excel, y `TrmOrigen` queda vacío | | |
+| 4.2 | `For each` (primera pasada) | sobre `LineasConfig`: solo la línea que `Starts with` `raiz_demo=`; su valor, sin espacios (`Get subtext` + `Trim text`), va a `RaizDemo` si está vacía. `raiz_demo` sale solo de `config.txt` | `RaizDemo` | |
+| 4.3 | `If file exists` | `%RaizDemo%\control\config_escenario.txt` (ya con `RaizDemo` del 4.2) → `Read text from file` y se ponen sus líneas ANTES de las de `config.txt` (`Merge lists`) | `LineasConfig` | |
+| 4.4 | `For each` | sobre `LineasConfig`: se salta la línea si `Starts with` `#` o no trae `=`; la clave es lo que va antes del PRIMER `=` y el valor todo lo demás (`Parse text` + `Get subtext`), porque `url_trm` lleva `=` dentro | clave y valor | |
+| 4.5 | `If` + `Set variable` | por clave: `repo`→`Repo`, `fecha_corte`→`FechaCorte`, `url_trm`→`UrlTrm`, `reintentos_trm`→`ReintentosTrm`, `tolerancia_cop`→`TolCop`, `tolerancia_usd_pct`→`TolUsdPct`, `build_pad`→`BuildPad`. **Gana la primera vez que sale la clave**: antes de asignar, `If` la variable `Is empty` | | |
+| 4.6 | `If file exists` | `%RaizDemo%\control\corrida.txt` → `Read text from file` (Store content as: Single text value) + `Trim text` | `IdCorrida` | |
+| 4.7 | `Else` | `Convert datetime to text` de `Inicio` con formato `yyyyMMdd_HHmmss` y `Set variable` `IdCorrida` = `PAD_%texto%` | | |
+| 4.8 | `Run subflow` | `Preparar` | | |
+| 4.9 | `Run subflow` | `Leer_y_validar` | | |
+| 4.10 | `If` | `ArchivosLeidos` > 0 → `Run subflow` `Conciliar` y `Run subflow` `Publicar`. Si es 0 (escenario `repetido`: todo es repetido o va a cuarentena), no se reescribe la conciliación, los rechazos ni el Excel, y `TrmOrigen` queda vacío | | |
 | 5 | `End` (del `On block error`) | | | |
 | 6 | `If` | `EstadoCorrida` = `FALLO` → `Get last error` (Clear error: activado) y `Set variable` `MensajeError` = `%LastError.Message%` (se cambian `;` y saltos de línea por espacio con `Replace text`) | `LastError` | |
 | 7 | `Else if` | `Avisos` `Is not empty` → `EstadoCorrida` = `OK_CON_AVISOS` | | |

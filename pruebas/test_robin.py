@@ -82,6 +82,23 @@ class TestRobin(unittest.TestCase):
             self.assertRegex(texto, rf"Text\.Replace\.ReplaceTextWithRegex Text: {cruda} TextToFind: PatronFormula "
                                     rf"IgnoreCase: False ReplaceWith: \$'''\\'''' .*Result=> {sale}")
 
+    def test_diseno_de_main_asigna_raiz_demo_antes_de_usarla(self):
+        # La numeración del diseño sigue el orden de Main.txt: primero sale RaizDemo, después se usa %RaizDemo%.
+        import re
+        texto = (RAIZ / "flujo" / "DISENO_ACCIONES.md").read_text(encoding="utf-8")
+        main = texto[texto.index("## 1. Subflujo `Main`"):texto.index("## 2. Subflujo `Preparar`")]
+        filas = [[c.strip() for c in l.strip("|").split("|")] for l in main.splitlines()
+                 if re.match(r"^\| \d+(\.\d+)? \|", l)]
+        produce = next((i for i, f in enumerate(filas) if "`RaizDemo`" in f[3]), len(filas))
+        usa = next(i for i, f in enumerate(filas) if "%RaizDemo%" in f[2])
+        sale = filas[produce][0] if produce < len(filas) else "ningún paso (columna Produce)"
+        self.assertLess(produce, usa, f"%RaizDemo% se usa en el paso {filas[usa][0]} y sale en {sale}")
+        numeros = [tuple(int(x) for x in f[0].split(".")) for f in filas]
+        self.assertEqual(numeros, sorted(numeros))
+        # Y en Main.txt pasa igual: la primera pasada por config.txt asigna RaizDemo antes del config_escenario.
+        robin = (ROBIN / "Main.txt").read_text(encoding="utf-8")
+        self.assertLess(robin.index("SET RaizDemo TO ValorConfig"), robin.index("IF (File.IfFile.Exists File: $'''%RaizDemo%"))
+
     def test_prueba_minima_corta(self):
         lineas = (ROBIN / "prueba_minima.txt").read_text(encoding="utf-8").splitlines()
         acciones = [l for l in lineas if vr.RE_ACCION.match(l.strip().removeprefix("IF ("))]

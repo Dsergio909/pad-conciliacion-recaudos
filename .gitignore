@@ -1,0 +1,12 @@
+# Configuración local (va config.ejemplo.txt)
+config.txt
+# Carpeta de ejecución que arma preparar_demo.ps1
+demo/
+# Segunda opinión de la IA local: no va al repo
+revision/ia_local/
+_privado/
+# Capturas sin recortar (los originales se quedan fuera del repo)
+docs/capturas/sin_recortar/
+docs/capturas/*_original.*
+__pycache__/
+*.pyc

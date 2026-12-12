@@ -1,0 +1,7 @@
+# Los extractos y la verdad esperada se guardan byte por byte (BOM, Windows-1252, fin de línea):
+# la huella SHA-256 de cada archivo es parte de la prueba.
+datos/ejemplo/** -text
+esperado/** -text
+datos/trm_cache.csv -text
+*.xlsx binary
+*.png binary

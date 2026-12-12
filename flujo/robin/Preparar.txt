@@ -24,7 +24,9 @@ Variables.CreateNewList List=> ArchivosALeer
 Variables.CreateNewList List=> HuellasALeer
 LOOP FOREACH Archivo IN Extractos
     # Si otro programa tiene el archivo abierto en exclusiva, Get-FileHash falla y ScriptError trae el motivo.
-    System.RunPowershellScript.RunScript Script: $'''(Get-FileHash -Algorithm SHA256 -LiteralPath \'%Archivo.FullName%\').Hash''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError
+    # La ruta va entre comillas simples en PowerShell: cada ' del nombre se duplica para que no cierre el texto.
+    Text.Replace.ReplaceText Text: Archivo.FullName TextToFind: $'''\'''' IgnoreCase: False ReplaceWith: $'''\'\'''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> RutaPs
+    System.RunPowershellScript.RunScript Script: $'''(Get-FileHash -Algorithm SHA256 -LiteralPath \'%RutaPs%\').Hash''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError
     IF IsNotEmpty(ScriptError) THEN
         File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%Archivo.Name%;archivo_bloqueado''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
         SET Avisos TO $'''%Avisos% %Archivo.Name%: archivo_bloqueado.'''

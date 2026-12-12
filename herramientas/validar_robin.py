@@ -12,6 +12,7 @@ Qué revisa en cada .txt:
   - Los subflujos llamados con CALL existen.
   - Textos: cada barra invertida va escapada y los % de las expresiones cierran.
   - Sin rutas absolutas ni datos personales.
+  - Lo que entra a un script de PowerShell viene de una variable …Ps (con la comilla simple duplicada).
 
 No sabe si PAD acepta el texto: eso solo se sabe pegándolo (flujo/GUIA_PEGAR.md). Solo usa la biblioteca estándar.
 
@@ -292,6 +293,13 @@ def revisar_accion(texto: str, donde: str, est: Estado) -> None:
                 continue
             if not valor:
                 est.errores.append(f"{donde}: {param} sin valor (vacío se escribe ``)")
+            if nombre.startswith("System.RunPowershellScript") and param == "Script":
+                # Lo que entra al código de PowerShell debe venir ya escapado (comilla simple duplicada) en una
+                # variable terminada en «Ps»; si no, un nombre de archivo con ' rompe el script o lo cambia.
+                for expr in re.findall(r"(?<!%)%([^%]+)%(?!%)", valor):
+                    if not re.fullmatch(r"\w+Ps", expr.strip()):
+                        est.errores.append(f"{donde}: el script de PowerShell interpola %{expr}% sin escapar "
+                                           "(pásala antes por una variable …Ps con ' duplicada)")
             usar(valor, donde, est)
         else:
             if param not in firma.salidas:

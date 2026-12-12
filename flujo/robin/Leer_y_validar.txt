@@ -34,11 +34,15 @@ LOOP Indice FROM 0 TO ArchivosALeer.Count - 1 STEP 1
     END
     # Regla 4, solo Banco Tres: si ya viene en UTF-8 el script falla; si no, deja una copia UTF-8 en trabajo\ y se lee esa.
     IF (Banco) = ($'''BANCO_TRES''') THEN
-        System.RunPowershellScript.RunScript Script: $'''$b=[IO.File]::ReadAllBytes(\'%Archivo.FullName%\'); $u8=$false; if ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) { $u8=$true } elseif ($b | Where-Object { $_ -gt 127 }) { try { [void](New-Object Text.UTF8Encoding $false, $true).GetString($b); $u8=$true } catch {} }; if ($u8) { throw \'UTF-8\' }; $t=[Text.Encoding]::GetEncoding(1252).GetString($b); [IO.File]::WriteAllText(\'%RaizDemo%\\trabajo\\%Archivo.Name%\',$t,(New-Object Text.UTF8Encoding $true))''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError
+        # Las rutas van entre comillas simples en PowerShell: cada ' se duplica para que no cierre el texto.
+        Text.Replace.ReplaceText Text: Archivo.FullName TextToFind: $'''\'''' IgnoreCase: False ReplaceWith: $'''\'\'''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> RutaPs
+        SET DestinoCopia TO $'''%RaizDemo%\\trabajo\\%Archivo.Name%'''
+        Text.Replace.ReplaceText Text: DestinoCopia TextToFind: $'''\'''' IgnoreCase: False ReplaceWith: $'''\'\'''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> DestinoPs
+        System.RunPowershellScript.RunScript Script: $'''$b=[IO.File]::ReadAllBytes(\'%RutaPs%\'); $u8=$false; if ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) { $u8=$true } elseif ($b | Where-Object { $_ -gt 127 }) { try { [void](New-Object Text.UTF8Encoding $false, $true).GetString($b); $u8=$true } catch {} }; if ($u8) { throw \'UTF-8\' }; $t=[Text.Encoding]::GetEncoding(1252).GetString($b); [IO.File]::WriteAllText(\'%DestinoPs%\',$t,(New-Object Text.UTF8Encoding $true))''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError
         IF IsNotEmpty(ScriptError) THEN
             SET Motivo TO $'''codificacion_invalida'''
         ELSE
-            SET RutaLectura TO $'''%RaizDemo%\\trabajo\\%Archivo.Name%'''
+            SET RutaLectura TO DestinoCopia
         END
     END
     IF IsEmpty(Motivo) THEN

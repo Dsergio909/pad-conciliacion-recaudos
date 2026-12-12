@@ -26,6 +26,8 @@ MUTACIONES = {
     "ruta absoluta": ("Conciliar.txt", "$'''%Repo%\\\\sql\\\\schema.ini'''",
                       "$'''" + UNIDAD + "\\\\datos\\\\schema.ini'''", "ruta absoluta"),
     "fin de línea LF": ("Main.txt", "\r\n", "\n", "no son CRLF"),
+    "PowerShell sin escapar": ("Preparar.txt", "-LiteralPath \\'%RutaPs%\\'", "-LiteralPath \\'%Archivo.FullName%\\'",
+                               "sin escapar"),
 }
 
 

@@ -52,10 +52,30 @@ ELSE
     Excel.CloseExcel.CloseAndSaveAs Instance: ExcelInstance DocumentFormat: Excel.ExcelFormat.OpenXmlWorkbook DocumentPath: $'''%RaizDemo%\\salida\\conciliacion_%FechaCorte%.xlsx'''
 END
 # Resumen HTML: se cambia cada marcador {{...}} de la plantilla por su valor.
+# Los textos que vienen de afuera (nombres de archivo en Avisos, config.txt, corrida.txt) se escapan para HTML: primero &, después < y >.
+# Las fechas y horas salen de Convert datetime to text y los conteos son números: no traen esos caracteres.
+Text.Replace.ReplaceText Text: FechaCorte TextToFind: $'''&''' IgnoreCase: False ReplaceWith: $'''&amp;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlFechaCorte
+Text.Replace.ReplaceText Text: HtmlFechaCorte TextToFind: $'''<''' IgnoreCase: False ReplaceWith: $'''&lt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlFechaCorte
+Text.Replace.ReplaceText Text: HtmlFechaCorte TextToFind: $'''>''' IgnoreCase: False ReplaceWith: $'''&gt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlFechaCorte
+Text.Replace.ReplaceText Text: IdCorrida TextToFind: $'''&''' IgnoreCase: False ReplaceWith: $'''&amp;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlIdCorrida
+Text.Replace.ReplaceText Text: HtmlIdCorrida TextToFind: $'''<''' IgnoreCase: False ReplaceWith: $'''&lt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlIdCorrida
+Text.Replace.ReplaceText Text: HtmlIdCorrida TextToFind: $'''>''' IgnoreCase: False ReplaceWith: $'''&gt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlIdCorrida
+Text.Replace.ReplaceText Text: TrmOrigen TextToFind: $'''&''' IgnoreCase: False ReplaceWith: $'''&amp;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlTrmOrigen
+Text.Replace.ReplaceText Text: HtmlTrmOrigen TextToFind: $'''<''' IgnoreCase: False ReplaceWith: $'''&lt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlTrmOrigen
+Text.Replace.ReplaceText Text: HtmlTrmOrigen TextToFind: $'''>''' IgnoreCase: False ReplaceWith: $'''&gt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlTrmOrigen
+Text.Replace.ReplaceText Text: EstadoResumen TextToFind: $'''&''' IgnoreCase: False ReplaceWith: $'''&amp;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlEstadoResumen
+Text.Replace.ReplaceText Text: HtmlEstadoResumen TextToFind: $'''<''' IgnoreCase: False ReplaceWith: $'''&lt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlEstadoResumen
+Text.Replace.ReplaceText Text: HtmlEstadoResumen TextToFind: $'''>''' IgnoreCase: False ReplaceWith: $'''&gt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlEstadoResumen
+Text.Replace.ReplaceText Text: AvisosResumen TextToFind: $'''&''' IgnoreCase: False ReplaceWith: $'''&amp;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlAvisosResumen
+Text.Replace.ReplaceText Text: HtmlAvisosResumen TextToFind: $'''<''' IgnoreCase: False ReplaceWith: $'''&lt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlAvisosResumen
+Text.Replace.ReplaceText Text: HtmlAvisosResumen TextToFind: $'''>''' IgnoreCase: False ReplaceWith: $'''&gt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlAvisosResumen
+Text.Replace.ReplaceText Text: BuildPad TextToFind: $'''&''' IgnoreCase: False ReplaceWith: $'''&amp;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlBuildPad
+Text.Replace.ReplaceText Text: HtmlBuildPad TextToFind: $'''<''' IgnoreCase: False ReplaceWith: $'''&lt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlBuildPad
+Text.Replace.ReplaceText Text: HtmlBuildPad TextToFind: $'''>''' IgnoreCase: False ReplaceWith: $'''&gt;''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> HtmlBuildPad
 File.ReadTextFromFile.ReadText File: $'''%Repo%\\plantillas\\resumen.html''' Encoding: File.TextFileEncoding.UTF8 Content=> Html
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{FECHA_CORTE}}''' IgnoreCase: False ReplaceWith: FechaCorteTexto ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
-Text.Replace.ReplaceText Text: Html TextToFind: $'''{{FECHA_ARCHIVO}}''' IgnoreCase: False ReplaceWith: FechaCorte ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
-Text.Replace.ReplaceText Text: Html TextToFind: $'''{{ID_CORRIDA}}''' IgnoreCase: False ReplaceWith: IdCorrida ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
+Text.Replace.ReplaceText Text: Html TextToFind: $'''{{FECHA_ARCHIVO}}''' IgnoreCase: False ReplaceWith: HtmlFechaCorte ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
+Text.Replace.ReplaceText Text: Html TextToFind: $'''{{ID_CORRIDA}}''' IgnoreCase: False ReplaceWith: HtmlIdCorrida ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{INICIO}}''' IgnoreCase: False ReplaceWith: InicioResumen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{FIN}}''' IgnoreCase: False ReplaceWith: FinResumen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{ARCHIVOS_LEIDOS}}''' IgnoreCase: False ReplaceWith: ArchivosLeidos ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
@@ -69,10 +89,10 @@ Text.Replace.ReplaceText Text: Html TextToFind: $'''{{PARCIALES}}''' IgnoreCase:
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{SOBREPAGOS}}''' IgnoreCase: False ReplaceWith: Sobrepagos ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{SIN_REFERENCIA}}''' IgnoreCase: False ReplaceWith: SinReferencia ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{DUPLICADOS}}''' IgnoreCase: False ReplaceWith: Duplicados ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
-Text.Replace.ReplaceText Text: Html TextToFind: $'''{{TRM_ORIGEN}}''' IgnoreCase: False ReplaceWith: TrmOrigen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
-Text.Replace.ReplaceText Text: Html TextToFind: $'''{{ESTADO}}''' IgnoreCase: False ReplaceWith: EstadoResumen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
-Text.Replace.ReplaceText Text: Html TextToFind: $'''{{AVISOS}}''' IgnoreCase: False ReplaceWith: AvisosResumen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
-Text.Replace.ReplaceText Text: Html TextToFind: $'''{{BUILD_PAD}}''' IgnoreCase: False ReplaceWith: BuildPad ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
+Text.Replace.ReplaceText Text: Html TextToFind: $'''{{TRM_ORIGEN}}''' IgnoreCase: False ReplaceWith: HtmlTrmOrigen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
+Text.Replace.ReplaceText Text: Html TextToFind: $'''{{ESTADO}}''' IgnoreCase: False ReplaceWith: HtmlEstadoResumen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
+Text.Replace.ReplaceText Text: Html TextToFind: $'''{{AVISOS}}''' IgnoreCase: False ReplaceWith: HtmlAvisosResumen ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
+Text.Replace.ReplaceText Text: Html TextToFind: $'''{{BUILD_PAD}}''' IgnoreCase: False ReplaceWith: HtmlBuildPad ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 File.WriteText File: $'''%RaizDemo%\\salida\\resumen_%FechaCorte%.html''' TextToWrite: Html AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 # Los archivos leídos pasan a procesados\ y su huella queda anotada para la próxima corrida.
 Text.ConvertDateTimeToText.FromCustomDateTime DateTime: HoraPublicacion CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> FechaProceso

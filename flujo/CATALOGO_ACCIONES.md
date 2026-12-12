@@ -55,7 +55,7 @@ Estado: **comprobado** si lo dice la sonda o la DLL; **sin comprobar** si se ded
 | `Text.Pad` | [Text], [PadPosition] (Text.PadPosition.Left/Right), [PaddingText], [TotalLength] | PaddedText=> PaddedText | Leer_y_validar.txt | DLL | comprobado (DLL) |
 | `Text.ParseText.ParseForFirstOccurrence` | Text, TextToFind, [StartingPosition], [IgnoreCase] | OccurrencePosition=> Position | Leer_y_validar.txt, Main.txt | DLL | comprobado (DLL) |
 | `Text.ParseText.RegexParseForFirstOccurrence` | Text, TextToFind, [StartingPosition], [IgnoreCase] | Match=> Match, OccurrencePosition=> Position | Leer_y_validar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
-| `Text.Replace.ReplaceText` | Text, TextToFind, [IgnoreCase], ReplaceWith, [ActivateEscapeSequences], [ComparisonType] (Text.TextComparisonType.CultureSensitive/Ordinal) | Result=> Replaced | Conciliar.txt, Leer_y_validar.txt, Publicar.txt | DLL | comprobado (DLL) |
+| `Text.Replace.ReplaceText` | Text, TextToFind, [IgnoreCase], ReplaceWith, [ActivateEscapeSequences], [ComparisonType] (Text.TextComparisonType.CultureSensitive/Ordinal) | Result=> Replaced | Conciliar.txt, Leer_y_validar.txt, Preparar.txt, Publicar.txt | DLL | comprobado (DLL) |
 | `Text.Replace.ReplaceTextWithRegex` | Text, TextToFind, [IgnoreCase], ReplaceWith, [ActivateEscapeSequences] | Result=> Replaced | Conciliar.txt, Leer_y_validar.txt, Main.txt | DLL | comprobado (DLL) |
 | `Text.SplitText.SplitWithDelimiter` | Text, CustomDelimiter, [IsRegEx] | Result=> TextList | Leer_y_validar.txt | DLL | comprobado (DLL) |
 | `Text.ToNumber` | Text | Number=> TextAsNumber | Conciliar.txt | DLL | comprobado (DLL) |

@@ -124,9 +124,10 @@ def neutralizar_formula(texto: str) -> str:
     """docs/reglas.md §5: un texto del extracto que empieza por = + - @, tabulador o retorno lleva un ' adelante.
 
     Así Excel no lo toma como fórmula al abrir el CSV o el Excel. Un número con signo («-500,00») no se toca.
-    Es la misma regla que aplican sql/conciliar.sql y Leer_y_validar (flujo/robin).
+    Es la misma regla que aplican sql/conciliar.sql y Leer_y_validar (flujo/robin). Los dígitos son solo 0-9:
+    \\d aceptaría también otros dígitos Unicode («-٣», «+１»), y el SQL ([0-9]) no los acepta.
     """
-    if texto and texto[0] in "=+-@\t\r" and not re.fullmatch(r"[+-]\d[\d.,]*", texto):
+    if texto and texto[0] in "=+-@\t\r" and not re.fullmatch(r"[+-][0-9][0-9.,]*", texto):
         return "'" + texto
     return texto
 
@@ -586,8 +587,9 @@ def casos_borde(cfg: dict) -> tuple[list[dict], dict]:
     sin_trm = dt.date(2026, 11, 25)  # antes del primer registro del caché (26-nov)
     # Textos que parecen una fórmula (docs/reglas.md §5): salen con ' adelante, salvo el número con signo.
     # Los ids «-2» (número: no se toca) y «=B-3» (sí) de arriba prueban lo mismo en id_transaccion.
+    # «-٣» y «+１» llevan dígitos que no son 0-9: no son un número con signo y también salen con '.
     descripciones = {1: "=1+1 Caso borde (ficticio)", 2: "-500,00", 3: "@SUMA(A1) Caso borde (ficticio)",
-                     4: "+57 Caso borde (ficticio)", 5: "-Caso borde (ficticio)"}
+                     4: "+57 Caso borde (ficticio)", 5: "-Caso borde (ficticio)", 8: "-٣", 9: "+１"}
     movs = [{"seq": n, "banco": b, "archivo": a, "linea": n,
              "fecha": sin_trm if (i, mon) == ("B-11", "USD") else fecha, "id_transaccion": i,
              "referencia": r, "moneda": mon, "monto_texto": monto,

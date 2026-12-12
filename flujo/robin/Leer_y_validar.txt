@@ -3,7 +3,7 @@ File.WriteText File: $'''%RaizDemo%\\trabajo\\movimientos.csv''' TextToWrite: $'
 File.WriteText File: $'''%RaizDemo%\\trabajo\\rechazos.csv''' TextToWrite: $'''banco;archivo;linea;fecha;monto;moneda;referencia;motivo''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 SET Seq TO 0
 # docs/reglas.md §5: lo que empieza por = + - @, tabulador o retorno, y no es un número con signo, recibe un ' adelante.
-SET PatronFormula TO $'''^(?=[=+\\-@\\t\\r])(?![+-]\\d[\\d.,]*$)'''
+SET PatronFormula TO $'''^(?=[=+\\-@\\t\\r])(?![+-][0-9][0-9.,]*$)'''
 Variables.CreateNewList List=> ArchivosLeidosLista
 Variables.CreateNewList List=> HuellasLeidas
 LOOP Indice FROM 0 TO ArchivosALeer.Count - 1 STEP 1

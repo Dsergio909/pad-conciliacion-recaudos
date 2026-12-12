@@ -71,7 +71,7 @@ class TestRobin(unittest.TestCase):
         self.assertIsNotNone(m, "Leer_y_validar no define PatronFormula")
         patron = m.group(1).replace("\\\\", "\\")  # el texto Robin escribe cada barra invertida doble
         for caso in ["=1+1", "+57 300", "-cmd", "@SUMA", "\tx", "\rx", "-", "-1+2", "-500,00", "+1.500,00",
-                     "-7", "Pago", "", "'=ya", "1=1", "01/12/2026", "FAC-000001"]:
+                     "-7", "Pago", "", "'=ya", "1=1", "01/12/2026", "FAC-000001", "-٣", "+１"]:
             self.assertEqual(re.sub(patron, "'", caso, count=1), v.neutralizar_formula(caso), repr(caso))
         # La fila mala se escribe con los valores ya pasados por esa regla, no con los crudos.
         escribe = [l for l in texto.splitlines() if "trabajo\\\\rechazos.csv" in l and "%Motivo%" in l]

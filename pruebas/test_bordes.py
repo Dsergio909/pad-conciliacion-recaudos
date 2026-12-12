@@ -81,11 +81,15 @@ class TestBordes(unittest.TestCase):
         self.assertEqual(ver("BANCO_DOS_BORDE_A.csv", 4), ("B-4", "'+57 Caso borde (ficticio)"))
         self.assertEqual(ver("BANCO_DOS_BORDE_A.csv", 5), ("B-5", "'-Caso borde (ficticio)"))
         self.assertEqual(ver("BANCO_UNO_BORDE_A.csv", 6), ("B-6", "Caso borde (ficticio)"))
+        # Dígitos que no son 0-9 (arábigo y de ancho completo): no son un número con signo.
+        self.assertEqual(ver("BANCO_DOS_BORDE_A.csv", 8), ("B-6", "'-٣"))
+        self.assertEqual(ver("BANCO_TRES_BORDE_A.csv", 9), ("", "'+１"))
 
     def test_regla_de_formulas(self):
         casos = {"=1+1": "'=1+1", "+57 300": "'+57 300", "-cmd": "'-cmd", "@SUMA": "'@SUMA", "\tx": "'\tx",
                  "\rx": "'\rx", "-": "'-", "-1+2": "'-1+2", "-500,00": "-500,00", "+1.500,00": "+1.500,00",
-                 "-7": "-7", "Pago": "Pago", "": "", "'=ya": "'=ya", "1=1": "1=1"}
+                 "-7": "-7", "Pago": "Pago", "": "", "'=ya": "'=ya", "1=1": "1=1",
+                 "-٣": "'-٣", "+１": "'+１", "-1٣": "'-1٣"}
         for texto, esperado in casos.items():
             self.assertEqual(v.neutralizar_formula(texto), esperado, repr(texto))
 

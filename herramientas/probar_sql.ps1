@@ -27,6 +27,13 @@ if (-not [Environment]::Is64BitProcess) {
     Write-Output 'PROBAR_SQL: FALLO · hay que correrlo en PowerShell de 64 bits (PAD es de 64 bits).'
     exit 2
 }
+# El proveedor de la cadena del flujo tiene que estar registrado; si no, se dice claro en vez de caer en Open().
+$proveedor = 'Microsoft.ACE.OLEDB.16.0'
+$registrados = (New-Object System.Data.OleDb.OleDbEnumerator).GetElements() | ForEach-Object { $_.SOURCES_NAME }
+if ($registrados -notcontains $proveedor) {
+    Write-Output "PROBAR_SQL: FALLO · falta el proveedor $proveedor de 64 bits (viene con Office de 64 bits; si no, Microsoft Access Database Engine 2016 Redistributable de 64 bits)."
+    exit 2
+}
 
 function Leer-Clave([string]$texto, [string]$clave) {
     $m = [regex]::Match($texto, "(?m)^$clave=(.*)$")

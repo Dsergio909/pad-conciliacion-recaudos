@@ -67,6 +67,8 @@ Las 13 fallas sembradas están en [esperado/casos.csv](esperado/casos.csv): movi
 
 Necesitas Windows, Excel de 64 bits, Python 3.12 y Power Automate for desktop.
 
+El SQL corre con el proveedor `Microsoft.ACE.OLEDB.16.0` de 64 bits. Suele venir con Office de 64 bits; si no, con el Microsoft Access Database Engine 2016 Redistributable de 64 bits. Si falta, `probar_sql.ps1` se detiene con `PROBAR_SQL: FALLO · falta el proveedor …`.
+
 ```powershell
 git clone <este repo>
 cd pad-conciliacion-recaudos

@@ -1,0 +1,45 @@
+# Cómo pegar los subflujos en Power Automate
+
+Los archivos de `flujo/robin/` son el texto de cada subflujo. Se copian del Bloc de notas y se pegan en Power Automate for desktop con Ctrl+V. Los botones van con su nombre en inglés, como salen en la interfaz.
+
+## Antes de empezar
+
+- Abre cada `.txt` con el Bloc de notas, Ctrl+A y Ctrl+C. No lo copies desde la vista de GitHub: puede cambiar los espacios.
+- Si al pegar sale un error, no lo arregles a mano: copia el mensaje tal cual (o una captura) y pásalo.
+
+## Paso 1. La prueba mínima (primero esto)
+
+Sirve para saber si Power Automate acepta texto escrito fuera de él. Trae 10 acciones de módulo, más asignaciones, condiciones y comentarios, y no toca el repo: escriben y borran un archivo en la carpeta temporal de Windows.
+
+1. Abre el flujo `zz_sonda_formato`. Borra lo que tenga en `Main` (Ctrl+A y Supr en el lienzo).
+2. Crea un subflujo vacío llamado exactamente `Sub_prueba`: **Subflows** > **New subflow**.
+3. Vuelve a `Main`, haz clic en el lienzo y pega `prueba_minima.txt` con Ctrl+V.
+4. Si pegó sin error, dale **Run**. Al final sale un mensaje. Lo esperado:
+   - `Leído:` el texto con tildes, `50% listo`, `cuenta 3` y las comillas.
+   - `Posición:` un número de 0 en adelante.
+   - `FechaOk: False` (el 31/02 no existe).
+   - `Bloque: atrapado`.
+   - `Vacío: []`.
+5. Haz clic en el lienzo de `Main`, Ctrl+A y Ctrl+C, pega eso en un archivo nuevo del Bloc de notas y guárdalo como `copiado_prueba.txt`. Con ese archivo se compara lo pegado contra lo que Power Automate guardó.
+
+Si algo de esto falla, para aquí: lo que falle dice qué hay que corregir en los demás archivos.
+
+## Paso 2. El flujo de conciliación
+
+1. **New flow** con el nombre `PAD_Conciliacion_Recaudos`.
+2. Crea los subflujos con estos nombres exactos, en este orden: `Preparar`, `Leer_y_validar`, `Conciliar`, `Publicar` (**Subflows** > **New subflow**). El flujo no usa variables de entrada ni de salida: no crees ninguna.
+3. Pega cada archivo en su subflujo: `Main.txt` en `Main`, `Preparar.txt` en `Preparar`, y así con los demás.
+4. En `Main`, abre la tercera acción (`Set variable` de `RutaConfig`) y cambia `{REPO}` por la carpeta donde está el repo. Debe quedar terminando en `\config.txt`.
+5. En `Main`, abre la acción **On block error** llamada `Corrida` y marca **Handle flow terminating errors**. Este ajuste no se pudo escribir en el texto.
+6. **Save**.
+7. En `Main`, `Preparar`, `Leer_y_validar`, `Conciliar` y `Publicar`, haz Ctrl+A y Ctrl+C sobre el lienzo y guarda cada uno como `copiado_<subflujo>.txt`, para compararlo con el original.
+
+## Paso 3. Correrlo
+
+Desde la carpeta del repo, en PowerShell:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File .\lanzar.ps1 -Escenario limpio
+```
+
+Después con `-Escenario repetido` y con `-Escenario fallas`. El lanzador abre el flujo, espera la fila de la bitácora y corre el verificador. Pasa la última línea que imprime cada corrida.

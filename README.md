@@ -1,6 +1,6 @@
 # Conciliación de recaudos con Power Automate for desktop
 
-> **Borrador.** Esta versión tiene todo lo que se puede construir y probar sin abrir Power Automate: los datos de ejemplo, las reglas, el SQL, el verificador, las plantillas y el lanzador. El flujo de Power Automate for desktop todavía no está armado: su diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md). Las cifras de una corrida real del flujo se agregan cuando exista.
+> **Borrador.** Esta versión tiene todo lo que se puede construir y probar sin abrir Power Automate: los datos de ejemplo, las reglas, el SQL, el verificador, las plantillas y el lanzador. El flujo de Power Automate for desktop todavía no está armado: su diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md), y el texto de cada subflujo, escrito pero sin pegar en PAD, en [flujo/robin/](flujo/robin/). Las cifras de una corrida real del flujo se agregan cuando exista.
 
 **Herramientas:** Power Automate for desktop (RPA attended) · Excel · SQL sobre archivos de texto (motor de Access) · Python y PowerShell para las pruebas.
 
@@ -53,6 +53,7 @@ En un celular, a 390 de ancho: [docs/capturas/muestra_resumen_390.png](docs/capt
 - **Un oráculo aparte.** [verificar.py](verificar.py) recalcula toda la conciliación en Python, sin SQL y sin Power Automate, desde los mismos archivos. Compara, fila por fila, el CSV, la hoja `Detalle` del Excel, los rechazos, la cuarentena y la bitácora que deja el flujo.
 - **El SQL contra el oráculo.** [herramientas/probar_sql.ps1](herramientas/probar_sql.ps1) corre [sql/conciliar.sql](sql/conciliar.sql) y [sql/sin_trm.sql](sql/sin_trm.sql) con la misma cadena de conexión que usará el flujo. Resultado en [resultados/probar_sql.txt](resultados/probar_sql.txt): 512 filas del SQL contra 512 del oráculo, 0 diferencias, y 1 pago en dólares sin TRM vigente, el mismo que rechaza el oráculo. Además corre 12 movimientos de casos borde que los datos de ejemplo no tocan (la tolerancia justo en el límite y un peso por fuera, en pesos y en dólares; el mismo movimiento en el extracto de otro día; el mismo id en otro banco; ids vacíos; un pago en dólares sin TRM seguido del mismo id en pesos): 11 conciliados y 1 rechazado, 0 diferencias. La misma prueba confirma que el `schema.ini` manda sobre la configuración regional de Windows.
 - **Pruebas con `unittest`** ([resultados/unittest.txt](resultados/unittest.txt)): que el generador de datos dé siempre lo mismo, que cada una de las 13 fallas sembradas exista y termine como se espera, que el oráculo coincida con la verdad del generador, que el verificador encuentre diferencias sembradas a propósito en los tres escenarios (un monto cambiado, una fila de más o de menos, la bitácora mal, la TRM con el origen equivocado, un rechazo cambiado, un archivo que no llegó a cuarentena) y que no haya datos personales en el repo, tampoco en los metadatos del Excel. En GitHub Actions corren solo estas pruebas de Python: el SQL necesita el motor de Access de Windows y el flujo necesita Power Automate for desktop.
+- **El texto de los subflujos, sin abrir PAD.** [herramientas/validar_robin.py](herramientas/validar_robin.py) revisa los archivos de `flujo/robin/`: bloques cerrados, sangría, que cada acción y cada parámetro estén en [flujo/CATALOGO_ACCIONES.md](flujo/CATALOGO_ACCIONES.md) (firmas leídas de la instalación de PAD), que cada variable exista antes de usarse, que los subflujos llamados existan, que lo que entra a PowerShell vaya escapado, que no haya rutas ni datos personales y que el archivo esté en CRLF. Su prueba siembra errores en copias y comprueba que los atrapa. No dice si PAD acepta el texto: eso falta.
 
 Las 13 fallas sembradas están en [esperado/casos.csv](esperado/casos.csv): movimiento duplicado, monto con punto de miles, fecha 31/02, referencia con espacios o en minúscula, pago parcial, sobrepago, pago en dólares, archivo vacío, columnas cambiadas, archivo en Windows-1252 con tildes, archivo repetido, archivo bloqueado y pago en dólares de una fecha sin TRM vigente.
 
@@ -78,7 +79,7 @@ El `-ExecutionPolicy Bypass` es porque Windows, recién instalado, no deja corre
 Para el flujo:
 
 1. Instala Power Automate for desktop desde la Microsoft Store y entra con tu cuenta.
-2. Crea el flujo `PAD_Conciliacion_Recaudos` con los subflujos `Preparar`, `Leer_y_validar`, `Conciliar` y `Publicar`, y ármalos siguiendo [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md).
+2. Crea el flujo `PAD_Conciliacion_Recaudos` con los subflujos `Preparar`, `Leer_y_validar`, `Conciliar` y `Publicar`, y pega su texto siguiendo [flujo/GUIA_PEGAR.md](flujo/GUIA_PEGAR.md). El diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md).
 3. Copia `config.ejemplo.txt` a `config.txt` y cambia `{REPO}` por la carpeta del repo. En `Main`, `RutaConfig` debe apuntar a ese `config.txt`.
 4. Corre `powershell -NoProfile -ExecutionPolicy Bypass -File .\lanzar.ps1 -Escenario limpio`, después con `-Escenario repetido` y con `-Escenario fallas`. El lanzador prepara la carpeta `demo\`, abre el flujo, espera la fila de la bitácora y corre el verificador.
 
@@ -88,7 +89,7 @@ Build de Power Automate con que se probó: pendiente (se anota cuando el flujo c
 
 ## Lo que todavía no
 
-- El flujo de Power Automate for desktop no está armado ni corrido. Por ahora están probados, cada uno por su lado, el SQL, el verificador, las plantillas y el lanzador.
+- Los subflujos ya están escritos como texto para pegar en Power Automate ([flujo/robin/](flujo/robin/)), pero solo están validados de forma estática con `herramientas/validar_robin.py`: falta pegarlos y correrlos en PAD ([flujo/GUIA_PEGAR.md](flujo/GUIA_PEGAR.md)). Por ahora están probados, cada uno por su lado, el SQL, el verificador, las plantillas y el lanzador.
 - Corre en un solo PC, con alguien presente, a mano o con el lanzador. Power Automate en la nube exige una cuenta de trabajo o de estudio desde julio de 2025, así que no hay disparadores en la nube, aprobaciones, Copilot, historial central ni ejecución desatendida. Cómo sería en la nube está en [docs/equivalente_nube.md](docs/equivalente_nube.md), sin comprobar.
 - No manda correo: el aviso es el resumen HTML.
 - La letra del resumen es Segoe UI; la que define la guía de estilo (Source Sans 3) todavía no está en el repo.
@@ -102,7 +103,7 @@ Por qué se hizo así (escritorio y no nube, SQL, todo leído como texto, un or�
 | `datos/` | El generador de datos ficticios, los extractos de ejemplo, la cartera y la copia de la TRM |
 | `esperado/` | La verdad del generador: conciliación esperada, resumen y las 13 fallas |
 | `sql/` | La consulta de conciliación y la de los pagos sin TRM, comentadas línea por línea, y su `schema.ini` |
-| `flujo/` | El diseño del flujo acción por acción |
+| `flujo/` | El diseño del flujo acción por acción, el texto de cada subflujo para pegar en PAD (`robin/`), el catálogo de acciones y la guía para pegarlo |
 | `plantillas/` | La plantilla de Excel y el resumen HTML |
 | `herramientas/` | Preparar la carpeta de la demo, probar el SQL y el lanzador, crear la plantilla y quitarle los metadatos, leer el Excel |
 | `pruebas/` | Pruebas con `unittest` |

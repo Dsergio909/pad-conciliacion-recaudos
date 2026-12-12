@@ -98,10 +98,10 @@ class TestRobin(unittest.TestCase):
                     filas += 1
                     self.assertNotIn("%Archivo.Name%", l, archivo)
                     self.assertIn("TextToWrite: $'''%NombreCsv%;", l, archivo)
-                    self.assertRegex(lineas[i - 1].strip(), regla.format(r"Archivo\.Name", "NombreCsv"), archivo)
+                    self.assertRegex(lineas[i - 1].strip(), "^" + regla.format(r"Archivo\.Name", "NombreCsv"), archivo)
         self.assertEqual(filas, 2)  # archivo_bloqueado (Preparar) y los demás motivos (Leer_y_validar)
         bit = main.index("control\\\\bitacora.csv''' TextToWrite: $'''%IdCorrida%")
-        regla_error = re.search(regla.format("TextoError", "TextoError"), main)
+        regla_error = re.search(r"^\s*" + regla.format("TextoError", "TextoError"), main, re.M)  # no comentada
         self.assertIsNotNone(regla_error, "TextoError no pasa por PatronFormula")
         self.assertLess(main.rindex("TextoError TO"), regla_error.start())  # después de la última asignación
         self.assertLess(regla_error.start(), bit)

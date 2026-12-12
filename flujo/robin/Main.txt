@@ -9,6 +9,9 @@ DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAn
 SET EstadoCorrida TO $'''OK'''
 SET MensajeError TO $''''''
 SET Avisos TO $''''''
+# docs/reglas.md §5: lo que empieza por = + - @, tabulador o retorno, y no es un número con signo, recibe un ' adelante.
+# Va aquí y no en Leer_y_validar porque también lo usan Preparar (nombres en la cuarentena) y la bitácora.
+SET PatronFormula TO $'''^(?=[=+\\-@\\t\\r])(?![+-][0-9][0-9.,]*$)'''
 SET ArchivosLeidos TO 0
 SET ArchivosRepetidos TO 0
 SET ArchivosCuarentena TO 0
@@ -118,6 +121,8 @@ ELSE IF IsNotEmpty(Avisos) THEN
 ELSE
     SET TextoError TO $''''''
 END
+# El error empieza con el primer aviso, que puede ser un nombre de archivo de entrada\: lleva el ' de §5 si parece una fórmula.
+Text.Replace.ReplaceTextWithRegex Text: TextoError TextToFind: PatronFormula IgnoreCase: False ReplaceWith: $'''\'''' ActivateEscapeSequences: False Result=> TextoError
 DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> Fin
 DateTime.Subtract FromDate: Fin SubstractDate: Inicio TimeUnit: DateTime.DifferenceTimeUnit.Seconds TimeDifference=> DuracionS
 Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> InicioTexto

@@ -53,7 +53,7 @@ Lee la configuración, llama a los demás en orden y SIEMPRE escribe la fila de 
 |---|---|---|---|---|
 | 1 | `Set variable` | `RutaConfig` = la ruta del `config.txt` del repo | `RutaConfig` | |
 | 2 | `Get current date and time` | Retrieve: Current date and time · Time zone: System time zone | `CurrentDateTime` → se guarda en `Inicio` con `Set variable` | |
-| 3 | `Set variable` | `EstadoCorrida` = `OK` · `MensajeError` = vacío · `Avisos` = vacío · contadores en 0 (`ArchivosLeidos`, `ArchivosRepetidos`, `ArchivosCuarentena`, `FilasLeidas`, `FilasAceptadas`, `FilasRechazadas`) | | |
+| 3 | `Set variable` | `EstadoCorrida` = `OK` · `MensajeError` = vacío · `Avisos` = vacío · contadores en 0 (`ArchivosLeidos`, `ArchivosRepetidos`, `ArchivosCuarentena`, `FilasLeidas`, `FilasAceptadas`, `FilasRechazadas`) · `PatronFormula` = `^(?=[=+\-@\t\r])(?![+-][0-9][0-9.,]*$)` (`docs/reglas.md` §5; lo usan Preparar, Leer_y_validar y el paso 7b) | `PatronFormula` | |
 | 4 | `On block error` (Name: `Corrida`) | Retry policy: None · Handle flow terminating errors: activado · al fallar: seguir al final del bloque y poner `EstadoCorrida` = `FALLO` | | ver «Errores» abajo |
 | 4.1 | `Read text from file` | File path: `%RutaConfig%` · Store content as: List (each line is a list item) · Encoding: UTF-8 | `FileContents` → `LineasConfig` | sale del bloque: `FALLO` |
 | 4.2 | `For each` (primera pasada) | sobre `LineasConfig`: solo la línea que `Starts with` `raiz_demo=`; su valor, sin espacios (`Get subtext` + `Trim text`), va a `RaizDemo` si está vacía. `raiz_demo` sale solo de `config.txt` | `RaizDemo` | |
@@ -68,6 +68,7 @@ Lee la configuración, llama a los demás en orden y SIEMPRE escribe la fila de 
 | 5 | `End` (del `On block error`) | | | |
 | 6 | `If` | `EstadoCorrida` = `FALLO` → `Get last error` (Clear error: activado) y `Set variable` `MensajeError` = `%LastError.Message%` (se cambian `;` y saltos de línea por espacio con `Replace text`) | `LastError` | |
 | 7 | `Else if` | `Avisos` `Is not empty` → `EstadoCorrida` = `OK_CON_AVISOS` | | |
+| 7b | `Replace text` | `TextoError` (el mensaje de 6 o los `Avisos` sin espacios a los lados) · regex `PatronFormula` por `'`: empieza con el primer aviso, que puede ser un nombre de archivo de `entrada\` como `=SUMA(1).csv` (`docs/reglas.md` §5) | `TextoError` | |
 | 8 | `Get current date and time` | igual que 2 | `Fin` | |
 | 9 | `Subtract dates` | From date: `Fin` · Subtract date: `Inicio` · Get difference in: Seconds | `TimeDifference` → `DuracionS` | |
 | 10 | `Convert datetime to text` | `Inicio` y `Fin` con formato custom `dd/MM/yyyy HH:mm:ss` | | |
@@ -93,7 +94,7 @@ Crea las carpetas que falten, lista los extractos y separa los repetidos por su 
 | 4 | `Get files in folder` | Folder: `%RaizDemo%\entrada` · File filter: `*.csv` · Include subfolders: desactivado · Sort by: Name · Descending: desactivado | `Files` → `Extractos` | error al bloque de Main |
 | 5 | `Create new list` ×2 | | `ArchivosALeer`, `HuellasALeer` | |
 | 6 | `For each` `Archivo` en `Extractos` | | | |
-| 6.1 | `Replace text` + `Run PowerShell script` | Antes, cada `'` de la ruta se duplica (`RutaPs`): así un nombre de archivo con comilla no cierra el texto del script. Código: `(Get-FileHash -Algorithm SHA256 -LiteralPath '%RutaPs%').Hash` | `PowershellOutput`, `ScriptError` | Si `ScriptError` `Is not empty` (el archivo está bloqueado): se anota `archivo_bloqueado` en `cuarentena_<fecha>.csv` y en `Avisos`, `Increase variable` `ArchivosCuarentena`, el archivo se deja en `entrada\` y `Next loop` |
+| 6.1 | `Replace text` + `Run PowerShell script` | Antes, cada `'` de la ruta se duplica (`RutaPs`): así un nombre de archivo con comilla no cierra el texto del script. Código: `(Get-FileHash -Algorithm SHA256 -LiteralPath '%RutaPs%').Hash` | `PowershellOutput`, `ScriptError` | Si `ScriptError` `Is not empty` (el archivo está bloqueado): se anota `archivo_bloqueado` en `cuarentena_<fecha>.csv` (el nombre pasa antes por `Replace text` con la regex `PatronFormula`, `docs/reglas.md` §5: `NombreCsv`) y en `Avisos`, `Increase variable` `ArchivosCuarentena`, el archivo se deja en `entrada\` y `Next loop` |
 | 6.2 | `Trim text` | `PowershellOutput` | `Huella` | |
 | 6.3 | `If` | `HuellasPrevias` Contains `%Huella%` **o** `HuellasALeer` Contains `%Huella%` → `Move file(s)` a `procesados\` con el nombre `<nombre>_repetido.csv` (primero `Rename file(s)` en `entrada\`, luego `Move file(s)` con If file exists: Overwrite) · se anota en `Avisos` (un repetido deja la corrida en `OK_CON_AVISOS`) · `Increase variable` `ArchivosRepetidos` · `Next loop` | | |
 | 6.4 | `Add item to list` | `Archivo` a `ArchivosALeer` y `Huella` a `HuellasALeer`. La huella queda anotada aquí, antes de validar el archivo: un segundo archivo igual es repetido aunque el primero termine en cuarentena (`docs/reglas.md` §1) | | |
@@ -117,7 +118,7 @@ Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimie
 | 4.5 | `Split text` | `Texto` · Custom delimiter: `\r?\n` · Is regular expression: activado (Banco Dos llega solo con LF) · luego se quitan las líneas en blanco (`For each` + `Is not blank`) | `TextList` → `Lineas` | |
 | 4.6 | `If` | `Lineas.Count` < 2 → `archivo_vacio` | | |
 | 4.7 | `If` | `Trim text` de `Lineas[0]` (y sin BOM: `Replace text` de U+FEFF por nada) `Not equal to` `Encabezado` → `encabezados_distintos` | | |
-| 4.8 | (archivo malo) | `Write text to file` (Append) en `salida\cuarentena_<fecha>.csv` la fila `archivo;motivo` · `Move file(s)` a `cuarentena\` (If file exists: Overwrite) · anota el motivo en `Avisos` · `Increase variable` `ArchivosCuarentena` · `Next loop` | | |
+| 4.8 | (archivo malo) | `Replace text` del nombre con la regex `PatronFormula` por `'` (`docs/reglas.md` §5: un `=SUMA(1).csv` llega aquí con `banco_desconocido`) · `Write text to file` (Append) en `salida\cuarentena_<fecha>.csv` la fila `archivo;motivo` con ese nombre · `Move file(s)` a `cuarentena\` (If file exists: Overwrite) · anota el motivo en `Avisos` · `Increase variable` `ArchivosCuarentena` · `Next loop` | | |
 | 4.10 | `Increase variable` | `ArchivosLeidos` en 1 | | |
 | 4.11 | `Loop` `Linea` de 1 a `Lineas.Count - 1` | cada línea de datos, ya sin las líneas en blanco | | |
 | a | `Increase variable` | `FilasLeidas` | | |
@@ -130,7 +131,7 @@ Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimie
 | h | `If` | el monto, sin la coma ni los ceros, queda vacío → `monto_cero` | | |
 | i | `Change text case` (To upper case) + `Trim text` | moneda; si no es `COP` ni `USD` → `moneda_invalida` | | |
 | j | `Replace text` (regex `\s` por nada) + `Change text case` | referencia; si no está vacía y no cumple `^FAC-\d{6}$` (`Parse text`) → `referencia_invalida` | | |
-| k | (fila mala) | `Replace text` (regex `PatronFormula`, puesto al comienzo del subflujo: `^(?=[=+\-@\t\r])(?![+-][0-9][0-9.,]*$)` por `'`; `[0-9]` y no `\d`, que en .NET acepta cualquier dígito Unicode) sobre la fecha, el monto, la moneda y la referencia tal como venían: lo que empieza como una fórmula sale con `'` adelante, salvo un número con signo (`docs/reglas.md` §5) · `Write text to file` (Append) en `trabajo\rechazos.csv` con esos valores y el motivo · `Increase variable` `FilasRechazadas` · `Next loop` | `FechaRechazo`, `MontoRechazo`, `MonedaRechazo`, `RefRechazo` | |
+| k | (fila mala) | `Replace text` (regex `PatronFormula`, puesta en Main, paso 3: `^(?=[=+\-@\t\r])(?![+-][0-9][0-9.,]*$)` por `'`; `[0-9]` y no `\d`, que en .NET acepta cualquier dígito Unicode) sobre la fecha, el monto, la moneda y la referencia tal como venían: lo que empieza como una fórmula sale con `'` adelante, salvo un número con signo (`docs/reglas.md` §5) · `Write text to file` (Append) en `trabajo\rechazos.csv` con esos valores y el motivo · `Increase variable` `FilasRechazadas` · `Next loop` | `FechaRechazo`, `MontoRechazo`, `MonedaRechazo`, `RefRechazo` | |
 | l | (fila buena) | `Pad text` para completar los decimales a 2 · `Increase variable` `Seq` · `Write text to file` (Append, UTF-8) la fila en `trabajo\movimientos.csv` · `Increase variable` `FilasAceptadas` | | |
 
 Por qué Banco Tres pasa por PowerShell: `Read text from file` y `Read from CSV file` ofrecen System default, ASCII, Unicode, Unicode big-endian y UTF-8, pero no Windows-1252. «System default» depende de la configuración del PC, y el diseño prohíbe depender de ella. `Run PowerShell script` sí permite nombrar la página de códigos 1252.
@@ -197,6 +198,7 @@ Por qué el paso 5: Excel solo vuelve número un texto como «1929.26» (con pun
 | Variable | La pone | La usan |
 |---|---|---|
 | `RaizDemo`, `Repo`, `FechaCorte`, `UrlTrm`, `ReintentosTrm`, `TolCop`, `TolUsdPct`, `BuildPad` | Main | todos |
+| `PatronFormula` | Main | Preparar, Leer_y_validar, bitácora |
 | `IdCorrida`, `Inicio` | Main | Publicar, bitácora |
 | `ArchivosALeer`, `HuellasALeer` | Preparar | Leer_y_validar, Publicar |
 | `ArchivosLeidos`, `ArchivosRepetidos`, `ArchivosCuarentena`, `FilasLeidas`, `FilasAceptadas`, `FilasRechazadas` | Preparar y Leer_y_validar | Publicar, bitácora |
@@ -216,6 +218,7 @@ Al escribir `flujo/robin/` con las firmas reales de la build 11.2611.215.0 cambi
 - Los repetidos también van a `Avisos`.
 - Las rutas que entran a PowerShell duplican la comilla simple, y los textos del resumen HTML se escapan.
 - Los textos de los extractos que empiezan como una fórmula salen con `'` adelante (`docs/reglas.md` §5): en la conciliación lo hace el SQL y en los rechazos, Leer_y_validar (paso k).
+- Los nombres de archivo que salen en `cuarentena_<fecha>.csv` (Preparar 6.1, Leer_y_validar 4.8) y la columna `error` de la bitácora (Main 7b) pasan por la misma regla. `PatronFormula` se puso en Main porque la usan tres subflujos.
 
 ## Lo que falta comprobar en la fase B
 

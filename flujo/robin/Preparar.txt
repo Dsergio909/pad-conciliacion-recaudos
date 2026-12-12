@@ -28,7 +28,9 @@ LOOP FOREACH Archivo IN Extractos
     Text.Replace.ReplaceText Text: Archivo.FullName TextToFind: $'''\'''' IgnoreCase: False ReplaceWith: $'''\'\'''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> RutaPs
     System.RunPowershellScript.RunScript Script: $'''(Get-FileHash -Algorithm SHA256 -LiteralPath \'%RutaPs%\').Hash''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError
     IF IsNotEmpty(ScriptError) THEN
-        File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%Archivo.Name%;archivo_bloqueado''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+        # El nombre viene de afuera: en el CSV lleva el ' de docs/reglas.md §5 si empieza como una fórmula.
+        Text.Replace.ReplaceTextWithRegex Text: Archivo.Name TextToFind: PatronFormula IgnoreCase: False ReplaceWith: $'''\'''' ActivateEscapeSequences: False Result=> NombreCsv
+        File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%NombreCsv%;archivo_bloqueado''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
         SET Avisos TO $'''%Avisos% %Archivo.Name%: archivo_bloqueado.'''
         Variables.IncreaseVariable Value: ArchivosCuarentena IncrementValue: 1
         NEXT LOOP

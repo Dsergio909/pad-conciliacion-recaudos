@@ -145,6 +145,17 @@ class TestArchivosBorde(unittest.TestCase):
         self.assertEqual([(r["linea"], r["motivo"]) for r in res.rechazos], [("1", "sin_trm")])
         self.assertEqual([(r["linea"], r["estado"]) for r in res.conciliacion], [("2", "SIN_REFERENCIA")])
 
+    def test_nombre_de_archivo_que_parece_formula_llega_a_la_cuarentena(self):
+        # Get files in folder (*.csv) lo lista y Leer_y_validar lo manda a cuarentena con su nombre: por eso el
+        # nombre lleva el ' de docs/reglas.md §5 al escribir salida\cuarentena_<fecha>.csv (verificar_corrida).
+        for nombre in ["=SUMA(1).csv", "+57.csv", "-x.csv", "@cmd.csv"]:  # contenido distinto: si no, son repetidos
+            (self.tmp / nombre).write_bytes(f"x;y\r\n{nombre};2\r\n".encode())
+        res = self.simular()
+        self.assertEqual(sorted((c["archivo"], c["motivo"]) for c in res.cuarentena),
+                         [("+57.csv", "banco_desconocido"), ("-x.csv", "banco_desconocido"),
+                          ("=SUMA(1).csv", "banco_desconocido"), ("@cmd.csv", "banco_desconocido")])
+        self.assertTrue(all(v.neutralizar_formula(c["archivo"]) == "'" + c["archivo"] for c in res.cuarentena))
+
     def test_extracto_con_textos_que_parecen_formula(self):
         # docs/reglas.md §5: lo que sale tal como vino lleva ' adelante; un monto negativo es un número y no.
         cab = ";".join(v.FORMATOS["BANCO_UNO"][2])

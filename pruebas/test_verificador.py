@@ -37,7 +37,8 @@ def corrida_perfecta(tmp: Path, cfg: dict, escenario: str, id_corrida: str = ID)
     base = previo or res  # en «repetido» las salidas siguen siendo las de la corrida anterior
     escribir(tmp / "salida" / f"conciliacion_{fecha}.csv", v.COLUMNAS_SALIDA, base.conciliacion)
     escribir(tmp / "salida" / f"rechazos_{fecha}.csv", v.COLUMNAS_RECHAZOS, base.rechazos)
-    escribir(tmp / "salida" / f"cuarentena_{fecha}.csv", ["archivo", "motivo"], res.cuarentena)
+    escribir(tmp / "salida" / f"cuarentena_{fecha}.csv", ["archivo", "motivo"],  # nombres con el ' de §5
+             [dict(c, archivo=v.neutralizar_formula(c["archivo"])) for c in res.cuarentena])
     if escenario == "limpio":
         escribir(tmp / "salida" / f"cuadre_trm_{fecha}.csv", ["desde", "hasta", "valor_api", "valor_cache",
                                                              "diferencia"],
@@ -203,6 +204,51 @@ class TestFormulas(unittest.TestCase):
         self.assertEqual(len(difs), 7, difs)  # 6 descripciones y 1 id de los casos borde
         self.assertTrue(all("esperado «'" in d for d in difs))
         self.assertEqual(v.comparar_filas(conc, sin, v.COLUMNAS_SALIDA, etiqueta="excel", flexible=True), [])
+
+
+class TestNombresDeArchivoComoFormula(unittest.TestCase):
+    """docs/reglas.md §5: un extracto llamado «=SUMA(1).csv» va a cuarentena (banco_desconocido); su nombre sale
+    con ' en salida\\cuarentena_<fecha>.csv y en la columna error de la bitácora, y no en la carpeta cuarentena\\."""
+    NOMBRE = "=SUMA(1).csv"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.cfg = v.leer_config(RAIZ / "config.ejemplo.txt")
+        self.cfg["raiz_demo"] = str(self.tmp)
+        res, previo = v.esperado_escenario("limpio", self.cfg)
+        res.cuarentena.insert(0, {"archivo": self.NOMBRE, "motivo": "banco_desconocido"})
+        self.parche = mock.patch.object(v, "esperado_escenario", return_value=(res, previo))
+        self.parche.start()
+        self.res = res
+        self.bitacora = corrida_perfecta(self.tmp, self.cfg, "limpio")
+        self.ruta_cuar = self.tmp / "salida" / f"cuarentena_{self.cfg['fecha_corte']}.csv"
+
+    def tearDown(self):
+        self.parche.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def verificar(self):
+        return v.verificar_corrida("limpio", ID, self.cfg, revisar_excel=False)[0]
+
+    def test_con_apostrofo_en_el_csv_y_el_archivo_igual_en_la_carpeta(self):
+        self.assertEqual(v.leer_csv(self.ruta_cuar)[0]["archivo"], "'" + self.NOMBRE)
+        self.assertTrue((self.tmp / "cuarentena" / self.NOMBRE).exists())
+        escribir(self.tmp / "control" / "bitacora.csv", v.COLUMNAS_BITACORA,
+                 [dict(self.bitacora, error=f"'{self.NOMBRE}: banco_desconocido.")])
+        self.assertEqual(self.verificar(), [])
+
+    def test_nombre_sin_apostrofo_en_la_cuarentena_es_diferencia(self):
+        escribir(self.ruta_cuar, ["archivo", "motivo"], self.res.cuarentena)  # como lo escribía el flujo antes
+        difs = self.verificar()
+        self.assertEqual(len(difs), 2, difs)  # sobra la fila sin ' y falta la que lo trae
+        self.assertTrue(all("cuarentena" in d and self.NOMBRE in d for d in difs))
+
+    def test_error_de_la_bitacora_sin_apostrofo_es_diferencia(self):
+        escribir(self.tmp / "control" / "bitacora.csv", v.COLUMNAS_BITACORA,
+                 [dict(self.bitacora, error=f"{self.NOMBRE}: banco_desconocido.")])
+        difs = self.verificar()
+        self.assertEqual(len(difs), 1, difs)
+        self.assertIn("columna error", difs[0])
 
 
 PLANTILLA = RAIZ / "plantillas" / "plantilla_conciliacion.xlsx"

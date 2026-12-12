@@ -2,8 +2,7 @@
 File.WriteText File: $'''%RaizDemo%\\trabajo\\movimientos.csv''' TextToWrite: $'''seq;banco;archivo;linea;fecha;fecha_texto;id_transaccion;referencia;moneda;monto;monto_texto;descripcion''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 File.WriteText File: $'''%RaizDemo%\\trabajo\\rechazos.csv''' TextToWrite: $'''banco;archivo;linea;fecha;monto;moneda;referencia;motivo''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 SET Seq TO 0
-# docs/reglas.md §5: lo que empieza por = + - @, tabulador o retorno, y no es un número con signo, recibe un ' adelante.
-SET PatronFormula TO $'''^(?=[=+\\-@\\t\\r])(?![+-][0-9][0-9.,]*$)'''
+# docs/reglas.md §5: PatronFormula (lo pone Main) le pone un ' adelante a lo que empieza como una fórmula.
 Variables.CreateNewList List=> ArchivosLeidosLista
 Variables.CreateNewList List=> HuellasLeidas
 LOOP Indice FROM 0 TO ArchivosALeer.Count - 1 STEP 1
@@ -83,8 +82,10 @@ END
         END
     END
     # Archivo malo: fila en la cuarentena de la corrida, el archivo a cuarentena\ y el motivo a Avisos.
+    # El nombre viene de afuera: en el CSV lleva el ' de §5 si empieza como una fórmula (banco_desconocido).
     IF IsNotEmpty(Motivo) THEN
-        File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%Archivo.Name%;%Motivo%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+        Text.Replace.ReplaceTextWithRegex Text: Archivo.Name TextToFind: PatronFormula IgnoreCase: False ReplaceWith: $'''\'''' ActivateEscapeSequences: False Result=> NombreCsv
+        File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%NombreCsv%;%Motivo%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
         File.Move Files: Archivo Destination: $'''%RaizDemo%\\cuarentena''' IfFileExists: File.IfExists.Overwrite MovedFiles=> MovedFiles
         SET Avisos TO $'''%Avisos% %Archivo.Name%: %Motivo%.'''
         Variables.IncreaseVariable Value: ArchivosCuarentena IncrementValue: 1

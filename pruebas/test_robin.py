@@ -67,8 +67,8 @@ class TestRobin(unittest.TestCase):
         import re
         import verificar as v
         texto = (ROBIN / "Leer_y_validar.txt").read_text(encoding="utf-8")
-        m = re.search(r"^SET PatronFormula TO \$'''(.*)'''\r?$", texto, re.M)
-        self.assertIsNotNone(m, "Leer_y_validar no define PatronFormula")
+        m = re.search(r"^SET PatronFormula TO \$'''(.*)'''\r?$", (ROBIN / "Main.txt").read_text(encoding="utf-8"), re.M)
+        self.assertIsNotNone(m, "Main no define PatronFormula")
         patron = m.group(1).replace("\\\\", "\\")  # el texto Robin escribe cada barra invertida doble
         for caso in ["=1+1", "+57 300", "-cmd", "@SUMA", "\tx", "\rx", "-", "-1+2", "-500,00", "+1.500,00",
                      "-7", "Pago", "", "'=ya", "1=1", "01/12/2026", "FAC-000001", "-٣", "+１"]:
@@ -81,6 +81,30 @@ class TestRobin(unittest.TestCase):
                             ("MonedaCruda", "MonedaRechazo"), ("RefCruda", "RefRechazo")]:
             self.assertRegex(texto, rf"Text\.Replace\.ReplaceTextWithRegex Text: {cruda} TextToFind: PatronFormula "
                                     rf"IgnoreCase: False ReplaceWith: \$'''\\'''' .*Result=> {sale}")
+
+    def test_nombres_de_archivo_en_cuarentena_y_bitacora_con_la_regla_de_formulas(self):
+        # docs/reglas.md §5: el nombre de un extracto viene de afuera. Cada fila de salida\cuarentena_<fecha>.csv
+        # lo escribe ya pasado por PatronFormula, y la columna error de la bitácora también pasa por ella.
+        import re
+        main = (ROBIN / "Main.txt").read_text(encoding="utf-8")
+        self.assertLess(main.index("SET PatronFormula TO"), main.index("CALL Preparar"))
+        regla = (r"Text\.Replace\.ReplaceTextWithRegex Text: {0} TextToFind: PatronFormula IgnoreCase: False "
+                 r"ReplaceWith: \$'''\\'''' .*Result=> {1}")
+        filas = 0
+        for archivo in ["Preparar.txt", "Leer_y_validar.txt"]:
+            lineas = (ROBIN / archivo).read_text(encoding="utf-8").splitlines()
+            for i, l in enumerate(lineas):
+                if "salida\\\\cuarentena_" in l and "IfFileExists.Append" in l:
+                    filas += 1
+                    self.assertNotIn("%Archivo.Name%", l, archivo)
+                    self.assertIn("TextToWrite: $'''%NombreCsv%;", l, archivo)
+                    self.assertRegex(lineas[i - 1].strip(), regla.format(r"Archivo\.Name", "NombreCsv"), archivo)
+        self.assertEqual(filas, 2)  # archivo_bloqueado (Preparar) y los demás motivos (Leer_y_validar)
+        bit = main.index("control\\\\bitacora.csv''' TextToWrite: $'''%IdCorrida%")
+        regla_error = re.search(regla.format("TextoError", "TextoError"), main)
+        self.assertIsNotNone(regla_error, "TextoError no pasa por PatronFormula")
+        self.assertLess(main.rindex("TextoError TO"), regla_error.start())  # después de la última asignación
+        self.assertLess(regla_error.start(), bit)
 
     def test_diseno_de_main_asigna_raiz_demo_antes_de_usarla(self):
         # La numeración del diseño sigue el orden de Main.txt: primero sale RaizDemo, después se usa %RaizDemo%.

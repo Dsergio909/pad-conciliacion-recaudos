@@ -483,6 +483,9 @@ def verificar_corrida(escenario: str, id_corrida: str, cfg: dict,
         difs.append(f"bitácora: estado FALLO ({fila_bit.get('error', '')})")
     elif hay_avisos(esperado, origen_esperado) and fila_bit.get("estado") != "OK_CON_AVISOS":
         difs.append(f"bitácora: estado debía ser «OK_CON_AVISOS» y es «{fila_bit.get('estado', '')}»")
+    error_bit = fila_bit.get("error", "")
+    if neutralizar_formula(error_bit) != error_bit:  # docs/reglas.md §5: empieza con el nombre de un archivo
+        difs.append(f"bitácora: la columna error empieza como una fórmula y le falta el ' («{error_bit}»)")
 
     # En «repetido» no hay movimientos nuevos: la conciliación debe seguir siendo la de la corrida anterior.
     filas_conc = (previo.conciliacion if previo else esperado.conciliacion)
@@ -502,7 +505,10 @@ def verificar_corrida(escenario: str, id_corrida: str, cfg: dict,
     ruta_cuar = salida / f"cuarentena_{fecha}.csv"
     if esperado.cuarentena:
         if ruta_cuar.exists():
-            difs += comparar_filas(esperado.cuarentena, leer_csv(ruta_cuar), ["archivo", "motivo"],
+            # En el CSV el nombre lleva el ' de docs/reglas.md §5; en la carpeta cuarentena\ el archivo sigue igual.
+            cuar_csv = [{"archivo": neutralizar_formula(c["archivo"]), "motivo": c["motivo"]}
+                        for c in esperado.cuarentena]
+            difs += comparar_filas(cuar_csv, leer_csv(ruta_cuar), ["archivo", "motivo"],
                                    llave=("archivo",), etiqueta="cuarentena")
         else:
             difs.append(f"falta {ruta_cuar.name}")

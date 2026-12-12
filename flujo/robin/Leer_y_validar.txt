@@ -56,12 +56,12 @@ END
         END
     END
     IF IsEmpty(Motivo) THEN
+        # Se parte en líneas con \r?\n porque Banco Dos llega solo con LF. Las líneas en blanco no cuentan.
         Text.SplitText.SplitWithDelimiter Text: Texto CustomDelimiter: $'''\\r?\\n''' IsRegEx: True Result=> LineasCrudas
         Variables.CreateNewList List=> Lineas
         LOOP FOREACH LineaCruda IN LineasCrudas
-            Text.Trim Text: LineaCruda TrimOption: Text.TrimOption.Both TrimmedText=> LineaSinEspacios
-            IF IsNotEmpty(LineaSinEspacios) THEN
-                Variables.AddItemToList Item: LineaSinEspacios List: Lineas
+            IF IsNotBlank(LineaCruda) THEN
+                Variables.AddItemToList Item: LineaCruda List: Lineas
             END
         END
         IF (Lineas.Count) < (2) THEN
@@ -70,27 +70,10 @@ END
     END
     IF IsEmpty(Motivo) THEN
         Text.Replace.ReplaceTextWithRegex Text: Lineas[0] TextToFind: $'''\\uFEFF''' IgnoreCase: False ReplaceWith: $'''''' ActivateEscapeSequences: False Result=> EncabezadoLeido
+        Text.Trim Text: EncabezadoLeido TrimOption: Text.TrimOption.Both TrimmedText=> EncabezadoLeido
         Text.Replace.ReplaceTextWithRegex Text: EncabezadoLeido TextToFind: SeparadorRegex IgnoreCase: False ReplaceWith: $''';''' ActivateEscapeSequences: False Result=> EncabezadoLeido
         IF (EncabezadoLeido) <> (Encabezado) THEN
             SET Motivo TO $'''encabezados_distintos'''
-        END
-    END
-    IF IsEmpty(Motivo) THEN
-        IF (Banco) = ($'''BANCO_UNO''') THEN
-            File.ReadFromCSVFile.ReadCSV CSVFile: RutaLectura Encoding: File.CSVEncoding.UTF8 TrimFields: True FirstLineContainsColumnNames: True ColumnsSeparator: File.CSVColumnsSeparator.Semicolon CSVTable=> Tabla
-ON ERROR
-    SET Motivo TO $'''encabezados_distintos'''
-END
-        ELSE IF (Banco) = ($'''BANCO_DOS''') THEN
-            File.ReadFromCSVFile.ReadCSV CSVFile: RutaLectura Encoding: File.CSVEncoding.UTF8 TrimFields: True FirstLineContainsColumnNames: True ColumnsSeparator: File.CSVColumnsSeparator.Comma CSVTable=> Tabla
-ON ERROR
-    SET Motivo TO $'''encabezados_distintos'''
-END
-        ELSE
-            File.ReadFromCSVFile.ReadCSV CSVFile: RutaLectura Encoding: File.CSVEncoding.UTF8 TrimFields: True FirstLineContainsColumnNames: True ColumnsSeparator: File.CSVColumnsSeparator.Tab CSVTable=> Tabla
-ON ERROR
-    SET Motivo TO $'''encabezados_distintos'''
-END
         END
     END
     # Archivo malo: fila en la cuarentena de la corrida, el archivo a cuarentena\ y el motivo a Avisos.
@@ -104,24 +87,31 @@ END
     Variables.IncreaseVariable Value: ArchivosLeidos IncrementValue: 1
     Variables.AddItemToList Item: Archivo List: ArchivosLeidosLista
     Variables.AddItemToList Item: Huella List: HuellasLeidas
-    SET Linea TO 0
-    LOOP FOREACH Fila IN Tabla
-        Variables.IncreaseVariable Value: Linea IncrementValue: 1
+    # Cada fila se parte con el separador del banco (los extractos no traen comillas). Linea cuenta desde la primera fila de datos.
+    LOOP Linea FROM 1 TO Lineas.Count - 1 STEP 1
         Variables.IncreaseVariable Value: FilasLeidas IncrementValue: 1
         SET Motivo TO $''''''
+        Text.SplitText.SplitWithDelimiter Text: Lineas[Linea] CustomDelimiter: SeparadorRegex IsRegEx: True Result=> Fila
+        IF (Fila.Count) <> (7) THEN
+            File.WriteText File: $'''%RaizDemo%\\trabajo\\rechazos.csv''' TextToWrite: $'''%Banco%;%Archivo.Name%;%Linea%;;;;;fila_mal_formada''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+            Variables.IncreaseVariable Value: FilasRechazadas IncrementValue: 1
+            NEXT LOOP
+        END
         SET FechaCruda TO Fila[0]
         SET MontoCrudo TO Fila[1]
         SET MonedaCruda TO Fila[2]
         SET RefCruda TO Fila[3]
-        SET IdTransaccion TO Fila[4]
-        SET Descripcion TO Fila[5]
+        Text.Trim Text: Fila[4] TrimOption: Text.TrimOption.Both TrimmedText=> IdTransaccion
+        Text.Trim Text: Fila[5] TrimOption: Text.TrimOption.Both TrimmedText=> Descripcion
+        Text.Trim Text: FechaCruda TrimOption: Text.TrimOption.Both TrimmedText=> Fecha
+        Text.Trim Text: MontoCrudo TrimOption: Text.TrimOption.Both TrimmedText=> Monto
         # Fecha: el patrón de su banco y una fecha real (31/02 no existe).
-        Text.ParseText.RegexParseForFirstOccurrence Text: FechaCruda TextToFind: PatronFecha StartingPosition: 0 IgnoreCase: False Match=> Coincidencia OccurrencePosition=> Posicion
+        Text.ParseText.RegexParseForFirstOccurrence Text: Fecha TextToFind: PatronFecha StartingPosition: 0 IgnoreCase: False Match=> Coincidencia OccurrencePosition=> Posicion
         IF (Posicion) < (0) THEN
             SET Motivo TO $'''fecha_invalida'''
         ELSE
             SET FechaOk TO True
-            Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: FechaCruda CustomFormat: FormatoFecha DateTime=> FechaDato
+            Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: Fecha CustomFormat: FormatoFecha DateTime=> FechaDato
 ON ERROR
     SET FechaOk TO False
 END
@@ -132,7 +122,6 @@ END
             END
         END
         # Monto: se normaliza a «entero,dd» según el banco, sin usar la configuración regional.
-        SET Monto TO MontoCrudo
         IF IsEmpty(Motivo) THEN
             IF (Banco) = ($'''BANCO_UNO''') THEN
                 IF Contains(Monto, $'''.''', False) THEN

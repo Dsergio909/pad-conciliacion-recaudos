@@ -36,7 +36,7 @@ Estado: **comprobado** si lo dice la sonda o la DLL; **sin comprobar** si se ded
 | `File.IfFile.DoesNotExist` | File | (ninguna) | Main.txt, Preparar.txt | DLL | comprobado (DLL) |
 | `File.IfFile.Exists` | File | (ninguna) | Main.txt, prueba_minima.txt | DLL | comprobado (DLL) |
 | `File.Move` | Files, Destination, [IfFileExists] (File.IfExists.DoNothing/Overwrite) | MovedFiles=> MovedFiles | Leer_y_validar.txt, Preparar.txt, Publicar.txt | DLL | comprobado (DLL) |
-| `File.ReadFromCSVFile.ReadCSV` | CSVFile, [Encoding] (File.CSVEncoding.UTF8/Unicode/BigEndianUnicode/UTF8NoBOM/UnicodeNoBOM/SystemDefault/ASCII), [TrimFields], [FirstLineContainsColumnNames], [ColumnsSeparator] (File.CSVColumnsSeparator.SystemDefault/Comma/Semicolon/Tab) | CSVTable=> CSVTable | Conciliar.txt, Leer_y_validar.txt, Publicar.txt | DLL; prefijo de la lista deducido | sin comprobar (prefijo `File.CSVColumnsSeparator`) |
+| `File.ReadFromCSVFile.ReadCSV` | CSVFile, [Encoding] (File.CSVEncoding.UTF8/Unicode/BigEndianUnicode/UTF8NoBOM/UnicodeNoBOM/SystemDefault/ASCII), [TrimFields], [FirstLineContainsColumnNames], [ColumnsSeparator] (File.CSVColumnsSeparator.SystemDefault/Comma/Semicolon/Tab) | CSVTable=> CSVTable | Conciliar.txt, Publicar.txt | DLL; prefijo de la lista deducido | sin comprobar (prefijo `File.CSVColumnsSeparator`) |
 | `File.ReadTextFromFile.ReadText` | File, [Encoding] (File.TextFileEncoding.DefaultEncoding/ANSI/Unicode/BigEndianUnicode/UTF8) | Content=> FileContents | Conciliar.txt, Leer_y_validar.txt, Main.txt, Preparar.txt, Publicar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
 | `File.ReadTextFromFile.ReadTextAsList` | File, [Encoding] (File.TextFileEncoding.DefaultEncoding/ANSI/Unicode/BigEndianUnicode/UTF8) | Contents=> FileContents | Main.txt | DLL | comprobado (DLL) |
 | `File.RenameFiles.Rename` | Files, NewName, [KeepExtension], [IfFileExists] (File.IfExists.DoNothing/Overwrite) | RenamedFiles=> RenamedFiles | Preparar.txt | DLL | comprobado (DLL) |
@@ -76,7 +76,7 @@ Estado: **comprobado** si lo dice la sonda o la DLL; **sin comprobar** si se ded
 | Asignar | `SET Var TO valor` | sonda | comprobado |
 | Condición | `IF (a) = (b) THEN` … `ELSE IF … THEN` … `ELSE` … `END` | sonda (IF), impresor (ELSE) | comprobado |
 | Condición con acción | `IF (File.IfFile.Exists File: x) THEN` | impresor | comprobado |
-| Funciones en condiciones | `StartsWith(texto, buscado, IgnorarMayúsculas)`, `Contains(...)`, `IsEmpty(x)`, `IsNotEmpty(x)` | impresor y Robin.Core | comprobado |
+| Funciones en condiciones | `StartsWith(texto, buscado, IgnorarMayúsculas)`, `Contains(...)`, `IsEmpty(x)`, `IsNotEmpty(x)`, `IsNotBlank(x)` | impresor y Robin.Core | comprobado |
 | Operadores | `= <> < <= > >=` | impresor | comprobado |
 | Recorrer lista | `LOOP FOREACH x IN lista` … `END` | sonda | comprobado |
 | Bucle con contador | `LOOP i FROM a TO b STEP c` … `END` | impresor | comprobado |

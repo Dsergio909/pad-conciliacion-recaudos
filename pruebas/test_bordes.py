@@ -72,6 +72,23 @@ class TestBordes(unittest.TestCase):
         self.assertEqual(fila["estado"], "EXACTA")          # no DUPLICADO: la fila sin_trm no cuenta
         self.assertEqual(fila["pagado_factura"], "1000000")  # los 100 USD rechazados no suman
 
+    def test_textos_que_parecen_formula_salen_con_apostrofo(self):
+        # docs/reglas.md §5. Los mismos casos pasan por sql/conciliar.sql en herramientas/probar_sql.ps1.
+        ver = lambda a, n: (self.filas[(a, str(n))]["id_transaccion"], self.filas[(a, str(n))]["descripcion"])
+        self.assertEqual(ver("BANCO_UNO_BORDE_A.csv", 1), ("B-1", "'=1+1 Caso borde (ficticio)"))
+        self.assertEqual(ver("BANCO_UNO_BORDE_A.csv", 2), ("-2", "-500,00"))  # números con signo: no se tocan
+        self.assertEqual(ver("BANCO_UNO_BORDE_A.csv", 3), ("'=B-3", "'@SUMA(A1) Caso borde (ficticio)"))
+        self.assertEqual(ver("BANCO_DOS_BORDE_A.csv", 4), ("B-4", "'+57 Caso borde (ficticio)"))
+        self.assertEqual(ver("BANCO_DOS_BORDE_A.csv", 5), ("B-5", "'-Caso borde (ficticio)"))
+        self.assertEqual(ver("BANCO_UNO_BORDE_A.csv", 6), ("B-6", "Caso borde (ficticio)"))
+
+    def test_regla_de_formulas(self):
+        casos = {"=1+1": "'=1+1", "+57 300": "'+57 300", "-cmd": "'-cmd", "@SUMA": "'@SUMA", "\tx": "'\tx",
+                 "\rx": "'\rx", "-": "'-", "-1+2": "'-1+2", "-500,00": "-500,00", "+1.500,00": "+1.500,00",
+                 "-7": "-7", "Pago": "Pago", "": "", "'=ya": "'=ya", "1=1": "1=1"}
+        for texto, esperado in casos.items():
+            self.assertEqual(v.neutralizar_formula(texto), esperado, repr(texto))
+
 
 class TestArchivosBorde(unittest.TestCase):
     def setUp(self):
@@ -123,6 +140,27 @@ class TestArchivosBorde(unittest.TestCase):
         res = self.simular()
         self.assertEqual([(r["linea"], r["motivo"]) for r in res.rechazos], [("1", "sin_trm")])
         self.assertEqual([(r["linea"], r["estado"]) for r in res.conciliacion], [("2", "SIN_REFERENCIA")])
+
+    def test_extracto_con_textos_que_parecen_formula(self):
+        # docs/reglas.md §5: lo que sale tal como vino lleva ' adelante; un monto negativo es un número y no.
+        cab = ";".join(v.FORMATOS["BANCO_UNO"][2])
+        filas = ["01/12/2026;150.000,00;COP;;=B-1;=HIPERVINCULO(\"x\");FICTICIO",  # buena: id y descripción
+                 "=HOY();150.000,00;COP;;U-2;Pago;FICTICIO",                       # fecha_invalida
+                 "01/12/2026;-500,00;COP;;U-3;Pago;FICTICIO",                      # monto_invalido, número
+                 "01/12/2026;+1+1;COP;;U-4;Pago;FICTICIO",                         # monto_invalido, fórmula
+                 "01/12/2026;150.000,00;@USD;;U-5;Pago;FICTICIO",                  # moneda_invalida
+                 "01/12/2026;150.000,00;COP;-FAC 1;U-6;Pago;FICTICIO"]             # referencia_invalida
+        (self.tmp / "BANCO_UNO_FICTICIO_X.csv").write_bytes(("\r\n".join([cab] + filas) + "\r\n").encode("utf-8"))
+        res = self.simular()
+        self.assertEqual([(r["id_transaccion"], r["descripcion"]) for r in res.conciliacion],
+                         [("'=B-1", "'=HIPERVINCULO(\"x\")")])
+        self.assertEqual(res.movimientos[0]["id_transaccion"], "=B-1")  # movimientos.csv: el texto original
+        self.assertEqual([(r["motivo"], r["fecha"], r["monto"], r["moneda"], r["referencia"]) for r in res.rechazos], [
+            ("fecha_invalida", "'=HOY()", "150.000,00", "COP", ""),
+            ("monto_invalido", "01/12/2026", "-500,00", "COP", ""),
+            ("monto_invalido", "01/12/2026", "'+1+1", "COP", ""),
+            ("moneda_invalida", "01/12/2026", "150.000,00", "'@USD", ""),
+            ("referencia_invalida", "01/12/2026", "150.000,00", "COP", "'-FAC 1")])
 
 
 if __name__ == "__main__":

@@ -120,6 +120,17 @@ def es_utf8_con_tildes(datos: bytes) -> bool:
     return True
 
 
+def neutralizar_formula(texto: str) -> str:
+    """docs/reglas.md §5: un texto del extracto que empieza por = + - @, tabulador o retorno lleva un ' adelante.
+
+    Así Excel no lo toma como fórmula al abrir el CSV o el Excel. Un número con signo («-500,00») no se toca.
+    Es la misma regla que aplican sql/conciliar.sql y Leer_y_validar (flujo/robin).
+    """
+    if texto and texto[0] in "=+-@\t\r" and not re.fullmatch(r"[+-]\d[\d.,]*", texto):
+        return "'" + texto
+    return texto
+
+
 def banco_de(nombre: str) -> str | None:
     for b in FORMATOS:
         if nombre.upper().startswith(b + "_"):
@@ -239,10 +250,12 @@ def simular(entrada: Path, cartera: dict, trm: list[dict], cfg: dict, previos: s
                                      "moneda": "", "referencia": "", "motivo": "fila_mal_formada"})
                 continue
             fila, motivo = validar_fila(banco, campos)
-            if motivo:
-                res.rechazos.append({"banco": banco, "archivo": nombre, "linea": str(n), "fecha": campos[0],
-                                     "monto": campos[1], "moneda": campos[2], "referencia": campos[3],
-                                     "motivo": motivo})
+            if motivo:  # los valores tal como venían, con el ' de §5 si empiezan como una fórmula
+                res.rechazos.append({"banco": banco, "archivo": nombre, "linea": str(n),
+                                     "fecha": neutralizar_formula(campos[0]),
+                                     "monto": neutralizar_formula(campos[1]),
+                                     "moneda": neutralizar_formula(campos[2]),
+                                     "referencia": neutralizar_formula(campos[3]), "motivo": motivo})
                 continue
             seq += 1
             fila.update({"seq": seq, "banco": banco, "archivo": nombre, "linea": n})
@@ -320,8 +333,9 @@ def conciliar(movs: list[dict], cartera: dict, trm: list[dict], cfg: dict, trm_o
         con = estado not in ("DUPLICADO", "SIN_REFERENCIA")
         salida.append({
             "banco": m["banco"], "archivo": m["archivo"], "linea": str(m["linea"]),
-            "fecha": m["fecha"].strftime("%d/%m/%Y"), "id_transaccion": m["id_transaccion"], "referencia": ref,
-            "descripcion": m["descripcion"], "cliente": cartera[ref]["cliente"] if con else "",
+            "fecha": m["fecha"].strftime("%d/%m/%Y"), "id_transaccion": neutralizar_formula(m["id_transaccion"]),
+            "referencia": ref, "descripcion": neutralizar_formula(m["descripcion"]),
+            "cliente": cartera[ref]["cliente"] if con else "",
             "moneda": m["moneda"], "monto_original": m["monto_texto"],
             "trm": m["trm"]["valor_texto"] if m["trm"] else "",
             "trm_origen": trm_origen if m["trm"] else "",
@@ -377,6 +391,8 @@ def iguales(a: str, b: str, flexible: bool) -> bool:
     if a == b:
         return True
     if flexible:  # Excel puede guardar «1234,00» como el número 1234: se comparan como números.
+        if a.startswith("'") and a[1:] == b:  # en Excel el ' de docs/reglas.md §5 es prefijo, no parte del valor
+            return True
         na, nb = _numero(a), _numero(b)
         return na is not None and nb is not None and abs(na - nb) < 1e-9
     return False
@@ -542,7 +558,7 @@ def casos_borde(cfg: dict) -> tuple[list[dict], dict]:
     Tolerancia exacta y un peso por fuera (COP y USD), el mismo id en otro archivo del mismo banco
     (DUPLICADO) y en otro banco (no es duplicado), dos ids vacíos (nunca DUPLICADO) y un pago en USD
     sin TRM vigente (se rechaza solo esa fila): el mismo id llega después en pesos y NO es DUPLICADO,
-    y el pago rechazado no suma a su factura.
+    y el pago rechazado no suma a su factura. Algunas descripciones e ids empiezan como una fórmula.
     """
     _, _, trm = datos_repo()
     tol_cop = int(float(cfg["tolerancia_cop"]))
@@ -555,8 +571,8 @@ def casos_borde(cfg: dict) -> tuple[list[dict], dict]:
     cartera["FAC-900005"]["saldo"] = cop_usd + math.floor(tol_usd) + 1   # un peso por fuera: PARCIAL
     filas = [  # (banco, archivo, id, referencia, moneda, monto)
         ("BANCO_UNO", "BANCO_UNO_BORDE_A.csv", "B-1", "FAC-900001", "COP", f"{1_000_000 - tol_cop},00"),
-        ("BANCO_UNO", "BANCO_UNO_BORDE_A.csv", "B-2", "FAC-900002", "COP", f"{1_000_000 - tol_cop - 1},00"),
-        ("BANCO_UNO", "BANCO_UNO_BORDE_A.csv", "B-3", "FAC-900003", "COP", f"{1_000_000 + tol_cop + 1},00"),
+        ("BANCO_UNO", "BANCO_UNO_BORDE_A.csv", "-2", "FAC-900002", "COP", f"{1_000_000 - tol_cop - 1},00"),
+        ("BANCO_UNO", "BANCO_UNO_BORDE_A.csv", "=B-3", "FAC-900003", "COP", f"{1_000_000 + tol_cop + 1},00"),
         ("BANCO_DOS", "BANCO_DOS_BORDE_A.csv", "B-4", "FAC-900004", "USD", "100,00"),
         ("BANCO_DOS", "BANCO_DOS_BORDE_A.csv", "B-5", "FAC-900005", "USD", "100,00"),
         ("BANCO_UNO", "BANCO_UNO_BORDE_A.csv", "B-6", "FAC-900006", "COP", "1000000,00"),
@@ -568,9 +584,14 @@ def casos_borde(cfg: dict) -> tuple[list[dict], dict]:
         ("BANCO_DOS", "BANCO_DOS_BORDE_B.csv", "B-11", "FAC-900010", "COP", "1000000,00"),  # no es DUPLICADO
     ]
     sin_trm = dt.date(2026, 11, 25)  # antes del primer registro del caché (26-nov)
+    # Textos que parecen una fórmula (docs/reglas.md §5): salen con ' adelante, salvo el número con signo.
+    # Los ids «-2» (número: no se toca) y «=B-3» (sí) de arriba prueban lo mismo en id_transaccion.
+    descripciones = {1: "=1+1 Caso borde (ficticio)", 2: "-500,00", 3: "@SUMA(A1) Caso borde (ficticio)",
+                     4: "+57 Caso borde (ficticio)", 5: "-Caso borde (ficticio)"}
     movs = [{"seq": n, "banco": b, "archivo": a, "linea": n,
              "fecha": sin_trm if (i, mon) == ("B-11", "USD") else fecha, "id_transaccion": i,
-             "referencia": r, "moneda": mon, "monto_texto": monto, "descripcion": "Caso borde (ficticio)"}
+             "referencia": r, "moneda": mon, "monto_texto": monto,
+             "descripcion": descripciones.get(n, "Caso borde (ficticio)")}
             for n, (b, a, i, r, mon, monto) in enumerate(filas, start=1)]
     return movs, cartera
 

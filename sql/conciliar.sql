@@ -8,6 +8,7 @@
 --   trm.csv              TRM por rango de vigencia (de la API o del caché)
 --   cartera_abierta.csv  copia de la cartera abierta
 -- Reglas: docs/reglas.md. Todo lo que sale es texto, para que Write to CSV no dependa de la configuración regional.
+-- ALIKE usa siempre los comodines ANSI-92 (% y [!...]), sin importar el modo del motor.
 -- Un pago en USD sin TRM vigente (ningún registro con desde <= fecha <= hasta) se deja por fuera en los tres
 -- lugares donde se leen movimientos: no sale, no suma a su factura y no vuelve DUPLICADO a otro con su id.
 -- Esas filas las lista sql/sin_trm.sql y el flujo las rechaza con el motivo «sin_trm»; la corrida sigue.
@@ -16,9 +17,15 @@ SELECT
   x.archivo,                                                 -- nombre del extracto
   CStr(x.linea) AS linea,                                    -- fila dentro del extracto (sin contar el encabezado)
   x.fecha_texto AS fecha,                                    -- fecha dd/mm/aaaa tal como la normalizó el flujo
-  x.id_transaccion,                                          -- id del banco
+  IIf(Left(x.id_transaccion, 1) IN ('=', '+', '-', '@', Chr(9), Chr(13))      -- id del banco; si empieza como
+      AND NOT (x.id_transaccion ALIKE '[-+][0-9]%'                         -- una fórmula y no es un número
+               AND NOT Mid(x.id_transaccion, 2) ALIKE '%[!0-9.,]%'),       -- con signo, sale con ' adelante
+    '''' & x.id_transaccion, x.id_transaccion) AS id_transaccion,          -- (docs/reglas.md §5)
   IIf(IsNull(x.referencia), '', x.referencia) AS referencia, -- referencia ya normalizada (FAC-000000 o vacía)
-  IIf(IsNull(x.descripcion), '', x.descripcion) AS descripcion,
+  IIf(IsNull(x.descripcion), '',                             -- la misma regla del §5 para la descripción
+    IIf(Left(x.descripcion, 1) IN ('=', '+', '-', '@', Chr(9), Chr(13))
+        AND NOT (x.descripcion ALIKE '[-+][0-9]%' AND NOT Mid(x.descripcion, 2) ALIKE '%[!0-9.,]%'),
+      '''' & x.descripcion, x.descripcion)) AS descripcion,
   IIf(x.estado IN ('EXACTA', 'PARCIAL', 'SOBREPAGO'), x.cliente, '') AS cliente, -- solo si cruzó con una factura
   x.moneda,                                                  -- COP o USD
   x.monto_texto AS monto_original,                           -- monto canónico «entero,dd» en su moneda

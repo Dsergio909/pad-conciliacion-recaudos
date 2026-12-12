@@ -62,6 +62,26 @@ class TestRobin(unittest.TestCase):
                 if m and not t.startswith("#"):
                     self.assertIn(".".join(x for x in m.groups() if x), firmas, f"{p.name}: {t[:60]}")
 
+    def test_rechazos_con_la_regla_de_formulas_del_oraculo(self):
+        # docs/reglas.md §5: Leer_y_validar pone el ' con la misma regla que verificar.neutralizar_formula.
+        import re
+        import verificar as v
+        texto = (ROBIN / "Leer_y_validar.txt").read_text(encoding="utf-8")
+        m = re.search(r"^SET PatronFormula TO \$'''(.*)'''\r?$", texto, re.M)
+        self.assertIsNotNone(m, "Leer_y_validar no define PatronFormula")
+        patron = m.group(1).replace("\\\\", "\\")  # el texto Robin escribe cada barra invertida doble
+        for caso in ["=1+1", "+57 300", "-cmd", "@SUMA", "\tx", "\rx", "-", "-1+2", "-500,00", "+1.500,00",
+                     "-7", "Pago", "", "'=ya", "1=1", "01/12/2026", "FAC-000001"]:
+            self.assertEqual(re.sub(patron, "'", caso, count=1), v.neutralizar_formula(caso), repr(caso))
+        # La fila mala se escribe con los valores ya pasados por esa regla, no con los crudos.
+        escribe = [l for l in texto.splitlines() if "trabajo\\\\rechazos.csv" in l and "%Motivo%" in l]
+        self.assertEqual(len(escribe), 1)
+        self.assertIn("%FechaRechazo%;%MontoRechazo%;%MonedaRechazo%;%RefRechazo%;%Motivo%", escribe[0])
+        for cruda, sale in [("FechaCruda", "FechaRechazo"), ("MontoCrudo", "MontoRechazo"),
+                            ("MonedaCruda", "MonedaRechazo"), ("RefCruda", "RefRechazo")]:
+            self.assertRegex(texto, rf"Text\.Replace\.ReplaceTextWithRegex Text: {cruda} TextToFind: PatronFormula "
+                                    rf"IgnoreCase: False ReplaceWith: \$'''\\'''' .*Result=> {sale}")
+
     def test_prueba_minima_corta(self):
         lineas = (ROBIN / "prueba_minima.txt").read_text(encoding="utf-8").splitlines()
         acciones = [l for l in lineas if vr.RE_ACCION.match(l.strip().removeprefix("IF ("))]

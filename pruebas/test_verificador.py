@@ -191,6 +191,20 @@ class TestVerificador(unittest.TestCase):
         return v.verificar_corrida("limpio", ID, self.cfg, revisar_excel=True)[0]
 
 
+class TestFormulas(unittest.TestCase):
+    """docs/reglas.md §5: el CSV debe traer el ' adelante; en el Excel ese ' es prefijo y no sale en el valor."""
+
+    def test_csv_sin_apostrofo_es_diferencia_y_en_excel_no(self):
+        cfg = v.leer_config(RAIZ / "config.ejemplo.txt")
+        conc, _ = v.esperado_bordes(cfg)
+        sin = [{k: (x[1:] if k in ("id_transaccion", "descripcion") and x.startswith("'") else x)
+                for k, x in r.items()} for r in conc]
+        difs = v.comparar_filas(conc, sin, v.COLUMNAS_SALIDA, etiqueta="csv")
+        self.assertEqual(len(difs), 5, difs)  # 4 descripciones y 1 id de los casos borde
+        self.assertTrue(all("esperado «'" in d for d in difs))
+        self.assertEqual(v.comparar_filas(conc, sin, v.COLUMNAS_SALIDA, etiqueta="excel", flexible=True), [])
+
+
 PLANTILLA = RAIZ / "plantillas" / "plantilla_conciliacion.xlsx"
 _M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"

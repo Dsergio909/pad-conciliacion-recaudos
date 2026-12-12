@@ -17,7 +17,7 @@ Los extractos se procesan en orden de nombre. Un archivo que no pasa una de esta
 
 ## 2. Fila por fila (subflujo Leer_y_validar)
 
-Todo se lee como texto y se normaliza con acciones de texto. Nunca se usa la configuración regional de Windows para leer una cifra o una fecha. Se aplica la primera regla que falla; la fila va a `salida\rechazos_<fecha>.csv` con su motivo y con los valores tal como venían (el flujo la anota primero en `trabajo\rechazos.csv` y Publicar la copia a `salida\`).
+Todo se lee como texto y se normaliza con acciones de texto. Nunca se usa la configuración regional de Windows para leer una cifra o una fecha. Se aplica la primera regla que falla; la fila va a `salida\rechazos_<fecha>.csv` con su motivo y con los valores tal como venían, con el apóstrofo del §5 si empiezan como una fórmula (el flujo la anota primero en `trabajo\rechazos.csv` y Publicar la copia a `salida\`).
 
 | Orden | Campo | Regla | Motivo si falla |
 |---|---|---|---|
@@ -84,3 +84,13 @@ Nada de mediana ni de funciones que Jet SQL no tenga. Si un día hace falta una 
 | `error` | Motivos de cuarentena, o el mensaje de `Get last error` si la corrida falló |
 
 Si la corrida no lee ningún archivo (escenario `repetido`), no se reescriben la conciliación, los rechazos ni el Excel, y `trm_origen` queda vacío porque no se concilia nada: la bitácora anota la corrida con 0 filas. `salida\cuarentena_<fecha>.csv` sí se reescribe, porque es la de esa corrida.
+
+## 5. Textos de los extractos que parecen una fórmula
+
+Un texto que viene del extracto y sale tal cual en un CSV o en el Excel puede empezar por `=`, `+`, `-`, `@`, un tabulador o un retorno. Excel lo tomaría como una fórmula al abrir el archivo. Ese texto sale con un apóstrofo `'` adelante: `=HIPERVINCULO(…)` sale `'=HIPERVINCULO(…)`.
+
+- **Excepción:** un número con signo (todo el texto cumple `^[+-]\d[\d.,]*$`, como `-500,00` en el monto de un rechazo) no se toca. Es un número, no una fórmula.
+- **Dónde se aplica:** `id_transaccion` y `descripcion` de la conciliación (lo hace `sql/conciliar.sql`, así que sale igual en el CSV y en la hoja `Detalle`), y la fecha, el monto, la moneda y la referencia de un rechazo, que van tal como venían (lo hace Leer_y_validar antes de anotar la fila en `trabajo\rechazos.csv`).
+- **Dónde no hace falta:** lo demás sale normalizado (fecha dd/mm/aaaa, monto «entero,dd», `COP` o `USD`, `FAC-000000`, nombres que empiezan por `BANCO_`), también los rechazos `sin_trm` (§3).
+- `trabajo\movimientos.csv` guarda el texto original: el `id_transaccion` tal como vino es el que decide un `DUPLICADO`. El apóstrofo se pone solo al sacar el dato.
+- En el Excel el apóstrofo es el prefijo de texto: no se ve y la celda queda con el texto. Por eso el verificador compara la hoja `Detalle` sin él; en el CSV sí lo exige.

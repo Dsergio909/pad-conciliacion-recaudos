@@ -129,7 +129,7 @@ Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimie
 | h | `If` | el monto, sin la coma ni los ceros, queda vacío → `monto_cero` | | |
 | i | `Change text case` (To upper case) + `Trim text` | moneda; si no es `COP` ni `USD` → `moneda_invalida` | | |
 | j | `Replace text` (regex `\s` por nada) + `Change text case` | referencia; si no está vacía y no cumple `^FAC-\d{6}$` (`Parse text`) → `referencia_invalida` | | |
-| k | (fila mala) | `Write text to file` (Append) en `trabajo\rechazos.csv` con los valores tal como venían y el motivo · `Increase variable` `FilasRechazadas` · `Next loop` | | |
+| k | (fila mala) | `Replace text` (regex `PatronFormula`, puesto al comienzo del subflujo: `^(?=[=+\-@\t\r])(?![+-]\d[\d.,]*$)` por `'`) sobre la fecha, el monto, la moneda y la referencia tal como venían: lo que empieza como una fórmula sale con `'` adelante, salvo un número con signo (`docs/reglas.md` §5) · `Write text to file` (Append) en `trabajo\rechazos.csv` con esos valores y el motivo · `Increase variable` `FilasRechazadas` · `Next loop` | `FechaRechazo`, `MontoRechazo`, `MonedaRechazo`, `RefRechazo` | |
 | l | (fila buena) | `Pad text` para completar los decimales a 2 · `Increase variable` `Seq` · `Write text to file` (Append, UTF-8) la fila en `trabajo\movimientos.csv` · `Increase variable` `FilasAceptadas` | | |
 
 Por qué Banco Tres pasa por PowerShell: `Read text from file` y `Read from CSV file` ofrecen System default, ASCII, Unicode, Unicode big-endian y UTF-8, pero no Windows-1252. «System default» depende de la configuración del PC, y el diseño prohíbe depender de ella. `Run PowerShell script` sí permite nombrar la página de códigos 1252.
@@ -153,9 +153,9 @@ Por qué Banco Tres pasa por PowerShell: `Read text from file` y `Read from CSV 
 | 8 | `Replace text` | Text to find: `--[^\r\n]*` · Replace with: vacío · Use regular expressions for find and replace: activado (Jet no acepta comentarios) | | |
 | 9 | `Replace text` ×2 | `{TOL_COP}` por `%TolCop%` y `{TOL_USD_PCT}` por `%TolUsdPct%` | | |
 | 10 | `Open SQL connection` | Connection string: `Provider=Microsoft.ACE.OLEDB.16.0;Data Source=%RaizDemo%\trabajo\;Extended Properties="text;HDR=Yes;FMT=Delimited"` (OLE DB, 64 bits) | `SQLConnection` | error al bloque de Main |
-| 11 | `Execute SQL statement` | Get connection by: SQL connection variable · SQL statement: `%SqlTexto%` · Timeout: 30 | `QueryResult` (DataTable) → `Conciliacion` | |
+| 11 | `Execute SQL statement` | Get connection by: SQL connection variable · SQL statement: `%SqlTexto%` · Timeout: 30. El SQL ya saca `id_transaccion` y `descripcion` con el `'` de `docs/reglas.md` §5, así que el CSV y la hoja `Detalle` de Publicar no tienen que tocarlos | `QueryResult` (DataTable) → `Conciliacion` | |
 | 11b | `Read text from file` + `Replace text` (los mismos pasos 7 y 8) + `Execute SQL statement` | `%Repo%\sql\sin_trm.sql` con la misma conexión · Timeout: 30 | `QueryResult` → `SinTrm` (DataTable con las columnas de `trabajo\rechazos.csv`) | |
-| 11c | `For each` `Fila` en `SinTrm` | `Write text to file` (Append, UTF-8) en `trabajo\rechazos.csv` la fila `banco;archivo;linea;fecha;monto;moneda;referencia;motivo` · `Increase variable` `FilasRechazadas` · `Decrease variable` `FilasAceptadas`. Si hubo alguna, se anota en `Avisos` «Pagos en USD sin TRM vigente (sin_trm): N.» (así sale en el resumen de muestra). Se rechaza solo esa fila: la corrida sigue (`docs/reglas.md` §3) | | |
+| 11c | `For each` `Fila` en `SinTrm` | `Write text to file` (Append, UTF-8) en `trabajo\rechazos.csv` la fila `banco;archivo;linea;fecha;monto;moneda;referencia;motivo` · `Increase variable` `FilasRechazadas` · `Decrease variable` `FilasAceptadas`. Si hubo alguna, se anota en `Avisos` «Pagos en USD sin TRM vigente (sin_trm): N.» (así sale en el resumen de muestra). Se rechaza solo esa fila: la corrida sigue (`docs/reglas.md` §3). Sus valores ya vienen normalizados, así que no llevan el `'` del §5 | | |
 | 12 | `Close SQL connection` | `SQLConnection` | | |
 | 13 | `For each` `Fila` en `Conciliacion` | cuenta por estado con `If` + `Increase variable` (`Exactas`, `Parciales`, `Sobrepagos`, `SinReferencia`, `Duplicados`) | | |
 
@@ -214,6 +214,7 @@ Al escribir `flujo/robin/` con las firmas reales de la build 11.2611.215.0 cambi
 - El cuadre de la TRM compara los valores como texto.
 - Los repetidos también van a `Avisos`.
 - Las rutas que entran a PowerShell duplican la comilla simple, y los textos del resumen HTML se escapan.
+- Los textos de los extractos que empiezan como una fórmula salen con `'` adelante (`docs/reglas.md` §5): en la conciliación lo hace el SQL y en los rechazos, Leer_y_validar (paso k).
 
 ## Lo que falta comprobar en la fase B
 
@@ -221,3 +222,4 @@ Al escribir `flujo/robin/` con las firmas reales de la build 11.2611.215.0 cambi
 - Que `trabajo\movimientos.csv` escrito por `Write text to file` (Encoding UTF-8) lo lea bien el SQL. Fuera de PAD se probó con UTF-8 con BOM; dentro de PAD, **sin comprobar**.
 - Que el `On block error` con «Handle flow terminating errors» atrape un error que sale de un subflujo.
 - Que `Execute SQL statement` corra `sql/sin_trm.sql` (con `NOT EXISTS`) igual que fuera de PAD, y que la columna `monto_original` del Excel quede como número (paso 5 de Publicar).
+- Que el `Replace text` con regex de Leer_y_validar (paso k) ponga el `'` como lo hace .NET fuera de PAD, y que `Write to Excel worksheet` lo deje como prefijo de texto. Por COM invisible, Excel guardó `'=1+1` como el texto `=1+1` con prefijo `'`, sin fórmula; `=1+1` sin apóstrofo quedó como fórmula en una celda con formato General.

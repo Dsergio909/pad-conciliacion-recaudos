@@ -404,7 +404,11 @@ def comparar_filas(esperadas: list[dict], reales: list[dict], columnas: list[str
 
 
 def leer_xlsx(ruta: Path, destino: Path) -> dict[str, list[dict]]:
-    """Lee las hojas del Excel. openpyxl si está; si no, Excel por COM invisible."""
+    """Lee las hojas del Excel. openpyxl si está; si no, Excel por COM invisible.
+
+    Las filas totalmente vacías no cuentan: la plantilla da formato a Detalle!A2:Q1000 y Rechazos!A2:H1000,
+    y openpyxl devuelve esas filas con formato y sin valores (herramientas/leer_xlsx.ps1 ya las salta).
+    """
     try:
         import openpyxl  # type: ignore
     except ImportError:
@@ -414,6 +418,7 @@ def leer_xlsx(ruta: Path, destino: Path) -> dict[str, list[dict]]:
         wb = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
         for ws in wb.worksheets:
             filas = [["" if v is None else str(v) for v in fila] for fila in ws.iter_rows(values_only=True)]
+            filas = [f for f in filas if any(f)]
             if filas:
                 hojas[ws.title] = [dict(zip(filas[0], f)) for f in filas[1:]]
         return hojas

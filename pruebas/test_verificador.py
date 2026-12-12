@@ -1,10 +1,16 @@
 """verificar.py aprueba una corrida correcta y DETECTA las diferencias sembradas (no aprueba todo)."""
 import csv
+import importlib.util
+import re
 import shutil
 import sys
 import tempfile
+import types
 import unittest
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
+from unittest import mock
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -183,6 +189,101 @@ class TestVerificador(unittest.TestCase):
 
     def verificar_excel(self):
         return v.verificar_corrida("limpio", ID, self.cfg, revisar_excel=True)[0]
+
+
+PLANTILLA = RAIZ / "plantillas" / "plantilla_conciliacion.xlsx"
+_M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+_R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+
+
+def _columna(ref: str) -> int:
+    n = 0
+    for ch in re.match(r"[A-Z]+", ref).group(0):
+        n = n * 26 + ord(ch) - 64
+    return n - 1
+
+
+def _openpyxl_minimo() -> types.ModuleType:
+    """Hace lo poco que leer_xlsx le pide a openpyxl, leyendo el XML real del .xlsx con la biblioteca estándar.
+
+    Como openpyxl, devuelve una tupla por cada <row> del archivo, con None en las celdas sin valor: una fila
+    que solo tiene formato sale como (None, None, ...). Sirve para probar la rama de openpyxl en un PC sin él.
+    """
+    def load_workbook(ruta, data_only=True, read_only=True):
+        with zipfile.ZipFile(ruta) as z:
+            nombres = set(z.namelist())
+            compartidos = []
+            if "xl/sharedStrings.xml" in nombres:
+                compartidos = ["".join(t.text or "" for t in si.iter(_M + "t"))
+                               for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall(_M + "si")]
+            rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+            hojas = []
+            for s in ET.fromstring(z.read("xl/workbook.xml")).find(_M + "sheets"):
+                destino = rels[s.get(_R + "id")].lstrip("/")
+                hoja = ET.fromstring(z.read(destino if destino.startswith("xl/") else "xl/" + destino))
+                ancho = _columna(hoja.find(_M + "dimension").get("ref").split(":")[-1]) + 1
+                filas = []
+                for row in hoja.find(_M + "sheetData").findall(_M + "row"):
+                    valores = [None] * ancho
+                    for c in row.findall(_M + "c"):
+                        val = c.find(_M + "v")
+                        if c.get("t") == "inlineStr":
+                            valores[_columna(c.get("r"))] = "".join(t.text or "" for t in c.iter(_M + "t"))
+                        elif val is not None:
+                            valores[_columna(c.get("r"))] = (compartidos[int(val.text)] if c.get("t") == "s"
+                                                             else val.text)
+                    filas.append(tuple(valores))
+                hojas.append(types.SimpleNamespace(
+                    title=s.get("name"), iter_rows=lambda values_only=True, f=filas: iter(f)))
+        return types.SimpleNamespace(worksheets=hojas)
+
+    modulo = types.ModuleType("openpyxl")
+    modulo.load_workbook = load_workbook
+    return modulo
+
+
+class TestLeerXlsx(unittest.TestCase):
+    """leer_xlsx con openpyxl: las filas vacías con formato de la plantilla no son filas de datos."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_la_plantilla_trae_filas_vacias_con_formato(self):
+        # Lo que justifica la prueba de abajo: openpyxl ve 1000 filas en Detalle y Rechazos, 999 sin valores.
+        libro = _openpyxl_minimo().load_workbook(PLANTILLA)
+        filas = {h.title: list(h.iter_rows(values_only=True)) for h in libro.worksheets}
+        for hoja, ancho in (("Detalle", 17), ("Rechazos", 8)):
+            self.assertEqual(len(filas[hoja]), 1000)
+            self.assertEqual(sum(1 for f in filas[hoja] if all(x is None for x in f)), 999)
+            self.assertEqual(len(filas[hoja][0]), ancho)
+
+    def test_rama_openpyxl_salta_las_filas_vacias(self):
+        with mock.patch.dict(sys.modules, {"openpyxl": _openpyxl_minimo()}):
+            hojas = v.leer_xlsx(PLANTILLA, self.tmp / "no_se_usa")
+        self.assertEqual(hojas["Detalle"], [])   # antes: 999 filas con todas las columnas vacías
+        self.assertEqual(hojas["Rechazos"], [])
+
+    def test_rama_openpyxl_con_datos_y_filas_vacias_compara_bien(self):
+        esperadas = [{"archivo": "BANCO_UNO_FICTICIO_X.csv", "motivo": "archivo_vacio"},
+                     {"archivo": "BANCO_DOS_FICTICIO_X.csv", "motivo": "encabezados_distintos"}]
+        filas = [("archivo", "motivo")] + [tuple(r.values()) for r in esperadas] + [(None, None)] * 5
+        hoja = types.SimpleNamespace(title="Cuarentena", iter_rows=lambda values_only=True: iter(filas))
+        falso = types.ModuleType("openpyxl")
+        falso.load_workbook = lambda *a, **k: types.SimpleNamespace(worksheets=[hoja])
+        with mock.patch.dict(sys.modules, {"openpyxl": falso}):
+            leidas = v.leer_xlsx(Path("x.xlsx"), self.tmp / "no_se_usa")["Cuarentena"]
+        # antes: «sobra la fila ('', '')» y «hay filas repetidas»
+        self.assertEqual(v.comparar_filas(esperadas, leidas, ["archivo", "motivo"], llave=("archivo",)), [])
+
+    @unittest.skipUnless(importlib.util.find_spec("openpyxl"), "openpyxl no está instalado: la rama real de "
+                         "openpyxl se prueba arriba con un lector mínimo del mismo XML")
+    def test_openpyxl_real_salta_las_filas_vacias(self):
+        hojas = v.leer_xlsx(PLANTILLA, self.tmp / "no_se_usa")
+        self.assertEqual(hojas["Detalle"], [])
+        self.assertEqual(hojas["Rechazos"], [])
 
 
 class TestVerificadorOtrosEscenarios(unittest.TestCase):

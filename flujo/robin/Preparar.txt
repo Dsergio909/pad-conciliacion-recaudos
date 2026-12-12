@@ -1,0 +1,47 @@
+# Preparar: crea las carpetas que falten, lista los extractos y separa los repetidos por su huella (flujo/DISENO_ACCIONES.md §2).
+Variables.CreateNewList List=> Carpetas
+Variables.AddItemToList Item: $'''entrada''' List: Carpetas
+Variables.AddItemToList Item: $'''cartera''' List: Carpetas
+Variables.AddItemToList Item: $'''procesados''' List: Carpetas
+Variables.AddItemToList Item: $'''cuarentena''' List: Carpetas
+Variables.AddItemToList Item: $'''salida''' List: Carpetas
+Variables.AddItemToList Item: $'''trabajo''' List: Carpetas
+Variables.AddItemToList Item: $'''control''' List: Carpetas
+LOOP FOREACH Carpeta IN Carpetas
+    IF (Folder.IfFolderExists.DoesNotExist Path: $'''%RaizDemo%\\%Carpeta%''') THEN
+        Folder.Create FolderPath: RaizDemo FolderName: Carpeta Folder=> NewFolder
+    END
+END
+IF (File.IfFile.DoesNotExist File: $'''%RaizDemo%\\control\\procesados.csv''') THEN
+    File.WriteText File: $'''%RaizDemo%\\control\\procesados.csv''' TextToWrite: $'''huella;archivo;id_corrida;fecha_proceso''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+END
+# Cada corrida empieza su propia lista de cuarentena; Preparar y Leer_y_validar le anexan filas.
+File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''archivo;motivo''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+File.ReadTextFromFile.ReadText File: $'''%RaizDemo%\\control\\procesados.csv''' Encoding: File.TextFileEncoding.UTF8 Content=> HuellasPrevias
+SET HuellasVistas TO HuellasPrevias
+Folder.GetFiles Folder: $'''%RaizDemo%\\entrada''' FileFilter: $'''*.csv''' IncludeSubfolders: False FailOnAccessDenied: True SortBy1: Folder.SortBy.Name SortDescending1: False SortBy2: Folder.SortBy.NoSort SortDescending2: False SortBy3: Folder.SortBy.NoSort SortDescending3: False Files=> Extractos
+Variables.CreateNewList List=> ArchivosALeer
+Variables.CreateNewList List=> HuellasALeer
+LOOP FOREACH Archivo IN Extractos
+    # Si otro programa tiene el archivo abierto en exclusiva, Get-FileHash falla y ScriptError trae el motivo.
+    System.RunPowershellScript.RunScript Script: $'''(Get-FileHash -Algorithm SHA256 -LiteralPath \'%Archivo.FullName%\').Hash''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError
+    IF IsNotEmpty(ScriptError) THEN
+        File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%Archivo.Name%;archivo_bloqueado''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+        SET Avisos TO $'''%Avisos% %Archivo.Name%: archivo_bloqueado.'''
+        Variables.IncreaseVariable Value: ArchivosCuarentena IncrementValue: 1
+        NEXT LOOP
+    END
+    Text.Trim Text: PowershellOutput TrimOption: Text.TrimOption.Both TrimmedText=> Huella
+    # Repetido: la huella ya se procesó en otra corrida o ya salió en esta (docs/reglas.md §1, regla 2).
+    IF Contains(HuellasVistas, Huella, True) THEN
+        File.RenameFiles.Rename Files: Archivo NewName: $'''%Archivo.NameWithoutExtension%_repetido''' KeepExtension: True IfFileExists: File.IfExists.Overwrite RenamedFiles=> RenamedFiles
+        File.Move Files: RenamedFiles Destination: $'''%RaizDemo%\\procesados''' IfFileExists: File.IfExists.Overwrite MovedFiles=> MovedFiles
+        SET Avisos TO $'''%Avisos% %Archivo.Name%: archivo_repetido.'''
+        Variables.IncreaseVariable Value: ArchivosRepetidos IncrementValue: 1
+        NEXT LOOP
+    END
+    # La huella cuenta desde aquí, antes de validar el archivo: un segundo archivo igual es repetido aunque el primero termine en cuarentena.
+    SET HuellasVistas TO $'''%HuellasVistas% %Huella%'''
+    Variables.AddItemToList Item: Archivo List: ArchivosALeer
+    Variables.AddItemToList Item: Huella List: HuellasALeer
+END

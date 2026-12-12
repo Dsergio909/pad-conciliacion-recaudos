@@ -1,0 +1,132 @@
+# Main: lee config.txt, llama a los subflujos en orden y SIEMPRE escribe la fila de la bitácora (flujo/DISENO_ACCIONES.md §1).
+# La única ruta escrita a mano: cambia {REPO} por la carpeta donde clonaste el repo.
+SET RutaConfig TO $'''{REPO}\\config.txt'''
+IF (File.IfFile.DoesNotExist File: RutaConfig) THEN
+    Display.ShowMessageDialog.ShowMessage Title: $'''Conciliación de recaudos''' Message: $'''No encuentro config.txt en %RutaConfig%. Cambia RutaConfig en el subflujo Main.''' Icon: Display.Icon.ErrorIcon Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: True ButtonPressed=> ButtonPressed
+    EXIT Code: 1 ErrorMessage: $'''Falta config.txt'''
+END
+DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> Inicio
+SET EstadoCorrida TO $'''OK'''
+SET MensajeError TO $''''''
+SET Avisos TO $''''''
+SET ArchivosLeidos TO 0
+SET ArchivosRepetidos TO 0
+SET ArchivosCuarentena TO 0
+SET FilasLeidas TO 0
+SET FilasAceptadas TO 0
+SET FilasRechazadas TO 0
+SET Exactas TO 0
+SET Parciales TO 0
+SET Sobrepagos TO 0
+SET SinReferencia TO 0
+SET Duplicados TO 0
+SET TrmOrigen TO $''''''
+SET IdCorrida TO $''''''
+SET RaizDemo TO $''''''
+SET Repo TO $''''''
+SET FechaCorte TO $''''''
+SET UrlTrm TO $''''''
+SET ReintentosTrm TO $''''''
+SET TolCop TO $''''''
+SET TolUsdPct TO $''''''
+SET BuildPad TO $''''''
+BLOCK Corrida
+ON BLOCK ERROR
+    SET EstadoCorrida TO $'''FALLO'''
+END
+    File.ReadTextFromFile.ReadTextAsList File: RutaConfig Encoding: File.TextFileEncoding.UTF8 Contents=> LineasConfig
+    # Primera pasada: solo raiz_demo, para encontrar control\config_escenario.txt.
+    LOOP FOREACH LineaConfig IN LineasConfig
+        Text.Trim Text: LineaConfig TrimOption: Text.TrimOption.Both TrimmedText=> LineaLimpia
+        IF StartsWith(LineaLimpia, $'''raiz_demo=''', False) THEN
+            Text.GetSubtext.GetSubtextFrom Text: LineaLimpia CharacterPosition: 10 Subtext=> ValorConfig
+            Text.Trim Text: ValorConfig TrimOption: Text.TrimOption.Both TrimmedText=> ValorConfig
+            IF IsEmpty(RaizDemo) THEN
+                SET RaizDemo TO ValorConfig
+            END
+        END
+    END
+    # El archivo del escenario va ANTES que config.txt: gana la primera vez que sale cada clave.
+    IF (File.IfFile.Exists File: $'''%RaizDemo%\\control\\config_escenario.txt''') THEN
+        File.ReadTextFromFile.ReadTextAsList File: $'''%RaizDemo%\\control\\config_escenario.txt''' Encoding: File.TextFileEncoding.UTF8 Contents=> LineasEscenario
+        Variables.MergeLists FirstList: LineasEscenario SecondList: LineasConfig OutputList=> LineasConfig
+    END
+    LOOP FOREACH LineaConfig IN LineasConfig
+        Text.Trim Text: LineaConfig TrimOption: Text.TrimOption.Both TrimmedText=> LineaLimpia
+        IF NotStartsWith(LineaLimpia, $'''#''', False) THEN
+            Text.ParseText.ParseForFirstOccurrence Text: LineaLimpia TextToFind: $'''=''' StartingPosition: 0 IgnoreCase: False OccurrencePosition=> PosIgual
+            IF (PosIgual) > (0) THEN
+                Text.GetSubtext.GetSubtextFromStartTo Text: LineaLimpia NumberOfChars: PosIgual Subtext=> ClaveConfig
+                Text.Trim Text: ClaveConfig TrimOption: Text.TrimOption.Both TrimmedText=> ClaveConfig
+                Text.GetSubtext.GetSubtextFrom Text: LineaLimpia CharacterPosition: PosIgual + 1 Subtext=> ValorConfig
+                Text.Trim Text: ValorConfig TrimOption: Text.TrimOption.Both TrimmedText=> ValorConfig
+                IF (ClaveConfig) = ($'''repo''') THEN
+                    IF IsEmpty(Repo) THEN
+                        SET Repo TO ValorConfig
+                    END
+                ELSE IF (ClaveConfig) = ($'''fecha_corte''') THEN
+                    IF IsEmpty(FechaCorte) THEN
+                        SET FechaCorte TO ValorConfig
+                    END
+                ELSE IF (ClaveConfig) = ($'''url_trm''') THEN
+                    IF IsEmpty(UrlTrm) THEN
+                        SET UrlTrm TO ValorConfig
+                    END
+                ELSE IF (ClaveConfig) = ($'''reintentos_trm''') THEN
+                    IF IsEmpty(ReintentosTrm) THEN
+                        SET ReintentosTrm TO ValorConfig
+                    END
+                ELSE IF (ClaveConfig) = ($'''tolerancia_cop''') THEN
+                    IF IsEmpty(TolCop) THEN
+                        SET TolCop TO ValorConfig
+                    END
+                ELSE IF (ClaveConfig) = ($'''tolerancia_usd_pct''') THEN
+                    IF IsEmpty(TolUsdPct) THEN
+                        SET TolUsdPct TO ValorConfig
+                    END
+                ELSE IF (ClaveConfig) = ($'''build_pad''') THEN
+                    IF IsEmpty(BuildPad) THEN
+                        SET BuildPad TO ValorConfig
+                    END
+                END
+            END
+        END
+    END
+    IF (File.IfFile.Exists File: $'''%RaizDemo%\\control\\corrida.txt''') THEN
+        File.ReadTextFromFile.ReadText File: $'''%RaizDemo%\\control\\corrida.txt''' Encoding: File.TextFileEncoding.UTF8 Content=> TextoCorrida
+        Text.Trim Text: TextoCorrida TrimOption: Text.TrimOption.Both TrimmedText=> IdCorrida
+    ELSE
+        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''yyyyMMdd_HHmmss''' Result=> InicioCompacto
+        SET IdCorrida TO $'''PAD_%InicioCompacto%'''
+    END
+    CALL Preparar
+    CALL Leer_y_validar
+    # Escenario repetido: si no se leyó ningún archivo, no se reescriben la conciliación, los rechazos ni el Excel.
+    IF (ArchivosLeidos) > (0) THEN
+        CALL Conciliar
+        CALL Publicar
+    END
+END
+IF (EstadoCorrida) = ($'''FALLO''') THEN
+    ERROR => LastError Reset: True
+    SET MensajeError TO LastError.Message
+    Text.Replace.ReplaceTextWithRegex Text: MensajeError TextToFind: $'''[;\\r\\n]+''' IgnoreCase: False ReplaceWith: $''' ''' ActivateEscapeSequences: False Result=> MensajeError
+    SET TextoError TO MensajeError
+ELSE IF IsNotEmpty(Avisos) THEN
+    SET EstadoCorrida TO $'''OK_CON_AVISOS'''
+    Text.Trim Text: Avisos TrimOption: Text.TrimOption.Both TrimmedText=> TextoError
+ELSE
+    SET TextoError TO $''''''
+END
+DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> Fin
+DateTime.Subtract FromDate: Fin SubstractDate: Inicio TimeUnit: DateTime.DifferenceTimeUnit.Seconds TimeDifference=> DuracionS
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> InicioTexto
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Fin CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> FinTexto
+# La bitácora va FUERA del bloque y es lo último: así la corrida deja rastro aunque algo haya fallado.
+IF IsNotEmpty(RaizDemo) THEN
+    IF (File.IfFile.DoesNotExist File: $'''%RaizDemo%\\control\\bitacora.csv''') THEN
+        File.WriteText File: $'''%RaizDemo%\\control\\bitacora.csv''' TextToWrite: $'''id_corrida;inicio;fin;duracion_s;archivos_leidos;archivos_repetidos;archivos_cuarentena;filas_leidas;filas_aceptadas;filas_rechazadas;exactas;parciales;sobrepagos;sin_referencia;duplicados;trm_origen;estado;error;build_pad''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+    END
+    File.WriteText File: $'''%RaizDemo%\\control\\bitacora.csv''' TextToWrite: $'''%IdCorrida%;%InicioTexto%;%FinTexto%;%DuracionS%;%ArchivosLeidos%;%ArchivosRepetidos%;%ArchivosCuarentena%;%FilasLeidas%;%FilasAceptadas%;%FilasRechazadas%;%Exactas%;%Parciales%;%Sobrepagos%;%SinReferencia%;%Duplicados%;%TrmOrigen%;%EstadoCorrida%;%TextoError%;%BuildPad%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+END
+Display.ShowMessageDialog.ShowMessageWithTimeout Title: $'''Conciliación de recaudos''' Message: $'''Corrida %IdCorrida%: %EstadoCorrida%. Resumen en %RaizDemo%\\salida\\resumen_%FechaCorte%.html''' Icon: Display.Icon.Information Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False Timeout: 5 ButtonPressed=> ButtonPressed

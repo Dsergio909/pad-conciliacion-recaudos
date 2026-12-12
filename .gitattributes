@@ -5,3 +5,5 @@ esperado/** -text
 datos/trm_cache.csv -text
 *.xlsx binary
 *.png binary
+# El texto para pegar en Power Automate va en CRLF, como lo copia PAD; el validador lo exige.
+flujo/robin/*.txt text eol=crlf

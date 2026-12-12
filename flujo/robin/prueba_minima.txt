@@ -1,0 +1,30 @@
+# Prueba mínima de formato: se pega en el flujo zz_sonda_formato. Solo escribe y borra un archivo en la carpeta temporal de Windows.
+# Requiere el subflujo vacío Sub_prueba (Subflows > New subflow).
+System.GetEnvironmentVariable.GetEnvironmentVariable Name: $'''TEMP''' Value=> Temporal
+SET RutaPrueba TO $'''%Temporal%\\zz_sonda_formato.txt'''
+SET Cuenta TO 0
+SET Vacio TO $''''''
+Variables.IncreaseVariable Value: Cuenta IncrementValue: 2
+File.WriteText File: RutaPrueba TextToWrite: $'''Línea con tilde; 50%% listo; cuenta %Cuenta + 1%; comilla \'simple\' y \"doble\"; fin''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+IF (File.IfFile.Exists File: RutaPrueba) THEN
+    File.ReadTextFromFile.ReadText File: RutaPrueba Encoding: File.TextFileEncoding.UTF8 Content=> Leido
+END
+Text.ParseText.RegexParseForFirstOccurrence Text: Leido TextToFind: $'''cuenta \\d+;.*fin$''' StartingPosition: 0 IgnoreCase: False Match=> Coincidencia OccurrencePosition=> Posicion
+IF StartsWith(Leido, $'''Línea''', False) THEN
+    CALL Sub_prueba
+END
+SET FechaOk TO True
+Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: $'''31/02/2026''' CustomFormat: $'''dd/MM/yyyy''' DateTime=> FechaMala
+ON ERROR
+    SET FechaOk TO False
+END
+SET EnBloque TO $'''sin error'''
+BLOCK Prueba
+ON BLOCK ERROR
+    SET EnBloque TO $'''atrapado'''
+END
+    File.ReadTextFromFile.ReadText File: $'''%Temporal%\\zz_no_existe.txt''' Encoding: File.TextFileEncoding.UTF8 Content=> NoExiste
+END
+ERROR => LastError Reset: True
+File.Delete Files: RutaPrueba
+Display.ShowMessageDialog.ShowMessage Title: $'''Prueba mínima''' Message: $'''Leído: %Leido% | Posición: %Posicion% | FechaOk: %FechaOk% | Bloque: %EnBloque% | Error: %LastError.Message% | Vacío: [%Vacio%]''' Icon: Display.Icon.Information Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed

@@ -1,0 +1,108 @@
+# Conciliar: TRM de la API (o de la copia guardada) y la conciliación con SQL sobre archivos de texto (docs/reglas.md §3).
+File.Copy Files: $'''%Repo%\\sql\\schema.ini''' Destination: $'''%RaizDemo%\\trabajo''' IfFileExists: File.IfExists.Overwrite CopiedFiles=> CopiedFiles
+File.Copy Files: $'''%RaizDemo%\\cartera\\cartera_abierta.csv''' Destination: $'''%RaizDemo%\\trabajo''' IfFileExists: File.IfExists.Overwrite CopiedFiles=> CopiedFiles
+# TRM: reintentos_trm intentos contra la API; entre uno y otro se espera.
+Text.ToNumber Text: ReintentosTrm Number=> MaxIntentos
+SET Intento TO 0
+SET TrmOk TO False
+LOOP WHILE (TrmOk) = (False)
+    IF (Intento) >= (MaxIntentos) THEN
+        EXIT LOOP
+    END
+    Variables.IncreaseVariable Value: Intento IncrementValue: 1
+    SET StatusCode TO 0
+    SET WebServiceResponse TO $''''''
+    Web.InvokeWebService.InvokeWebService Url: UrlTrm Method: Web.Method.Get Accept: $'''application/json''' ContentType: $'''application/json''' ConnectionTimeout: 30 FollowRedirection: True ClearCookies: False FailOnErrorStatus: True EncodeRequestBody: False Encoding: Web.Encoding.utf_8 AcceptUntrustedCertificates: False TrimRequestBody: True Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders StatusCode=> StatusCode
+ON ERROR
+
+END
+    IF (StatusCode) = (200) THEN
+        SET TrmOk TO True
+        Variables.ConvertJsonToCustomObject Json: WebServiceResponse CustomObject=> JsonAsCustomObject
+ON ERROR
+    SET TrmOk TO False
+END
+    END
+    IF (TrmOk) = (False) THEN
+        WAIT 5
+    END
+END
+File.ReadFromCSVFile.ReadCSV CSVFile: $'''%Repo%\\datos\\trm_cache.csv''' Encoding: File.CSVEncoding.UTF8 TrimFields: True FirstLineContainsColumnNames: True ColumnsSeparator: File.CSVColumnsSeparator.Semicolon CSVTable=> TrmCache
+File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''desde;hasta;valor;valor_texto;origen''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+IF (TrmOk) = (True) THEN
+    SET TrmOrigen TO $'''API'''
+    # Cuadre: la TRM histórica no cambia, así que el valor de la API y el de la copia guardada deben ser el mismo texto.
+    File.WriteText File: $'''%RaizDemo%\\salida\\cuadre_trm_%FechaCorte%.csv''' TextToWrite: $'''vigenciadesde;valor_api;valor_cache;diferencia''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
+    LOOP FOREACH Registro IN JsonAsCustomObject
+        SET TrmDesde TO Registro['vigenciadesde']
+        SET TrmHasta TO Registro['vigenciahasta']
+        SET TrmValor TO Registro['valor']
+        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmDesde CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaDesde
+        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmHasta CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaHasta
+        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaDesde CustomFormat: $'''dd/MM/yyyy''' Result=> DesdeTexto
+        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaHasta CustomFormat: $'''dd/MM/yyyy''' Result=> HastaTexto
+        Text.Replace.ReplaceText Text: TrmValor TextToFind: $'''.''' IgnoreCase: False ReplaceWith: $''',''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> ValorComa
+        File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''%DesdeTexto%;%HastaTexto%;%ValorComa%;%ValorComa%;%TrmOrigen%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+        SET ValorCache TO $'''sin_registro'''
+        LOOP FOREACH FilaCache IN TrmCache
+            IF (FilaCache['vigenciadesde']) = (TrmDesde) THEN
+                SET ValorCache TO FilaCache['valor']
+            END
+        END
+        IF (ValorCache) = (TrmValor) THEN
+            SET Diferencia TO $'''0'''
+        ELSE
+            SET Diferencia TO $'''distinto'''
+        END
+        File.WriteText File: $'''%RaizDemo%\\salida\\cuadre_trm_%FechaCorte%.csv''' TextToWrite: $'''%TrmDesde%;%TrmValor%;%ValorCache%;%Diferencia%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+    END
+ELSE
+    SET TrmOrigen TO $'''TRM de caché'''
+    SET Avisos TO $'''%Avisos% La API de la TRM no respondió después de %Intento% intentos: se usó la TRM de caché.'''
+    LOOP FOREACH FilaCache IN TrmCache
+        SET TrmDesde TO FilaCache['vigenciadesde']
+        SET TrmHasta TO FilaCache['vigenciahasta']
+        SET TrmValor TO FilaCache['valor']
+        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmDesde CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaDesde
+        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmHasta CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaHasta
+        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaDesde CustomFormat: $'''dd/MM/yyyy''' Result=> DesdeTexto
+        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaHasta CustomFormat: $'''dd/MM/yyyy''' Result=> HastaTexto
+        Text.Replace.ReplaceText Text: TrmValor TextToFind: $'''.''' IgnoreCase: False ReplaceWith: $''',''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> ValorComa
+        File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''%DesdeTexto%;%HastaTexto%;%ValorComa%;%ValorComa%;%TrmOrigen%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+    END
+END
+# SQL: Jet no acepta comentarios, así que se quitan antes de ejecutar; las tolerancias salen de config.txt.
+File.ReadTextFromFile.ReadText File: $'''%Repo%\\sql\\conciliar.sql''' Encoding: File.TextFileEncoding.UTF8 Content=> SqlTexto
+Text.Replace.ReplaceTextWithRegex Text: SqlTexto TextToFind: $'''--[^\\r\\n]*''' IgnoreCase: False ReplaceWith: $'''''' ActivateEscapeSequences: False Result=> SqlTexto
+Text.Replace.ReplaceText Text: SqlTexto TextToFind: $'''{TOL_COP}''' IgnoreCase: False ReplaceWith: TolCop ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> SqlTexto
+Text.Replace.ReplaceText Text: SqlTexto TextToFind: $'''{TOL_USD_PCT}''' IgnoreCase: False ReplaceWith: TolUsdPct ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> SqlTexto
+Database.Connect.Connect ConnectionString: $'''Provider=Microsoft.ACE.OLEDB.16.0;Data Source=%RaizDemo%\\trabajo\\;Extended Properties=\"text;HDR=Yes;FMT=Delimited\"''' Connection=> SQLConnection
+Database.ExecuteSqlStatement.Execute Connection: SQLConnection Statement: SqlTexto Timeout: 30 Result=> Conciliacion
+File.ReadTextFromFile.ReadText File: $'''%Repo%\\sql\\sin_trm.sql''' Encoding: File.TextFileEncoding.UTF8 Content=> SqlSinTrm
+Text.Replace.ReplaceTextWithRegex Text: SqlSinTrm TextToFind: $'''--[^\\r\\n]*''' IgnoreCase: False ReplaceWith: $'''''' ActivateEscapeSequences: False Result=> SqlSinTrm
+Database.ExecuteSqlStatement.Execute Connection: SQLConnection Statement: SqlSinTrm Timeout: 30 Result=> SinTrm
+# Pagos en USD sin TRM vigente: se rechaza solo esa fila y la corrida sigue.
+SET FilasSinTrm TO 0
+LOOP FOREACH FilaSinTrm IN SinTrm
+    File.WriteText File: $'''%RaizDemo%\\trabajo\\rechazos.csv''' TextToWrite: $'''%FilaSinTrm[0]%;%FilaSinTrm[1]%;%FilaSinTrm[2]%;%FilaSinTrm[3]%;%FilaSinTrm[4]%;%FilaSinTrm[5]%;%FilaSinTrm[6]%;%FilaSinTrm[7]%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+    Variables.IncreaseVariable Value: FilasRechazadas IncrementValue: 1
+    Variables.DecreaseVariable Value: FilasAceptadas DecrementValue: 1
+    Variables.IncreaseVariable Value: FilasSinTrm IncrementValue: 1
+END
+IF (FilasSinTrm) > (0) THEN
+    SET Avisos TO $'''%Avisos% Pagos en USD sin TRM vigente (sin_trm): %FilasSinTrm%.'''
+END
+Database.Close Connection: SQLConnection
+LOOP FOREACH FilaConc IN Conciliacion
+    IF (FilaConc['estado']) = ($'''EXACTA''') THEN
+        Variables.IncreaseVariable Value: Exactas IncrementValue: 1
+    ELSE IF (FilaConc['estado']) = ($'''PARCIAL''') THEN
+        Variables.IncreaseVariable Value: Parciales IncrementValue: 1
+    ELSE IF (FilaConc['estado']) = ($'''SOBREPAGO''') THEN
+        Variables.IncreaseVariable Value: Sobrepagos IncrementValue: 1
+    ELSE IF (FilaConc['estado']) = ($'''SIN_REFERENCIA''') THEN
+        Variables.IncreaseVariable Value: SinReferencia IncrementValue: 1
+    ELSE IF (FilaConc['estado']) = ($'''DUPLICADO''') THEN
+        Variables.IncreaseVariable Value: Duplicados IncrementValue: 1
+    END
+END

@@ -1,12 +1,12 @@
 Pruebas con unittest en un clon limpio del repo (12-dic-2026, Windows, Python 3.12)
 Comando: py -3.12 -m unittest discover -s pruebas -t .
 
-Ran 58 tests in 2.412s
+Ran 64 tests in 3.534s
 
 OK (skipped=1)
 
 La prueba saltada es test_lista_prohibida: necesita la variable LISTA_PROHIBIDA con las palabras propias que no pueden aparecer.
-Con esa variable definida, la misma corrida dio:
+La corrida con esa variable definida es de la versión anterior, sin las pruebas de flujo/robin:
 
 Ran 58 tests in 2.292s
 

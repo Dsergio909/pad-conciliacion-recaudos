@@ -1,12 +1,14 @@
 Pruebas con unittest en un clon limpio del repo (12-dic-2026, Windows, Python 3.12)
 Comando: py -3.12 -m unittest discover -s pruebas -t .
 
-Ran 64 tests in 3.534s
+Ran 74 tests in 2.679s
 
-OK (skipped=1)
+OK (skipped=2)
 
-La prueba saltada es test_lista_prohibida: necesita la variable LISTA_PROHIBIDA con las palabras propias que no pueden aparecer.
-La corrida con esa variable definida es de la versión anterior, sin las pruebas de flujo/robin:
+Las pruebas saltadas:
+- test_lista_prohibida: necesita la variable LISTA_PROHIBIDA con las palabras propias que no pueden aparecer.
+- test_openpyxl_real_salta_las_filas_vacias: openpyxl no está instalado; esa rama de verificar.py se prueba con un lector mínimo del mismo XML.
+La corrida con LISTA_PROHIBIDA definida es de una versión anterior, sin las pruebas de flujo/robin:
 
 Ran 58 tests in 2.292s
 

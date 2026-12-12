@@ -1,0 +1,85 @@
+"""El texto de los subflujos (flujo/robin/) pasa el validador, y el validador atrapa errores sembrados.
+
+Las mutaciones se hacen en copias dentro de una carpeta temporal: los archivos del repo no se tocan.
+"""
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from herramientas import validar_robin as vr
+
+RAIZ = Path(__file__).resolve().parent.parent
+ROBIN = RAIZ / "flujo" / "robin"
+CATALOGO = RAIZ / "flujo" / "CATALOGO_ACCIONES.md"
+SUBFLUJOS = ["Main", "Preparar", "Leer_y_validar", "Conciliar", "Publicar"]
+UNIDAD = "C" + ":"  # armado por partes para que la prueba de privacidad no lo confunda con una ruta real
+
+# nombre: (archivo, texto original, texto mutado, parte del mensaje esperado)
+MUTACIONES = {
+    "bloque sin END": ("Conciliar.txt", "        WAIT 5\r\n    END\r\n", "        WAIT 5\r\n", "sin END"),
+    "sangría de 3": ("Preparar.txt", "\r\n    Variables.AddItemToList", "\r\n   Variables.AddItemToList", "sangría 3"),
+    "parámetro desconocido": ("Publicar.txt", "TextToWrite: Html AppendNewLine", "Texto: Html AppendNewLine",
+                              "no tiene el parámetro Texto"),
+    "variable sin producir": ("Leer_y_validar.txt", "SET Seq TO 0\r\n", "", "Seq se usa antes de producirse"),
+    "subflujo inexistente": ("Main.txt", "CALL Publicar", "CALL Publicar_v2", "no existe: Publicar_v2"),
+    "ruta absoluta": ("Conciliar.txt", "$'''%Repo%\\\\sql\\\\schema.ini'''",
+                      "$'''" + UNIDAD + "\\\\datos\\\\schema.ini'''", "ruta absoluta"),
+    "fin de línea LF": ("Main.txt", "\r\n", "\n", "no son CRLF"),
+}
+
+
+def validar(carpeta: Path) -> vr.Estado:
+    return vr.validar(carpeta, CATALOGO)
+
+
+class TestRobin(unittest.TestCase):
+    def test_existen_los_subflujos(self):
+        for nombre in SUBFLUJOS + ["prueba_minima"]:
+            self.assertTrue((ROBIN / f"{nombre}.txt").exists(), nombre)
+
+    def test_texto_real_sin_errores(self):
+        est = validar(ROBIN)
+        self.assertEqual(est.errores, [])
+        self.assertGreater(est.acciones, 0)
+
+    def test_utf8_sin_bom_y_crlf(self):
+        for p in ROBIN.glob("*.txt"):
+            datos = p.read_bytes()
+            self.assertFalse(datos.startswith(b"\xef\xbb\xbf"), p.name)
+            self.assertEqual(datos.count(b"\n"), datos.count(b"\r\n"), p.name)
+
+    def test_cada_accion_usada_esta_en_el_catalogo(self):
+        firmas = vr.leer_catalogo(CATALOGO)
+        for p in ROBIN.glob("*.txt"):
+            for linea in p.read_text(encoding="utf-8").splitlines():
+                t = linea.strip()
+                if t.startswith("IF ("):
+                    t = t[4:]
+                m = vr.RE_ACCION.match(t)
+                if m and not t.startswith("#"):
+                    self.assertIn(".".join(x for x in m.groups() if x), firmas, f"{p.name}: {t[:60]}")
+
+    def test_prueba_minima_corta(self):
+        lineas = (ROBIN / "prueba_minima.txt").read_text(encoding="utf-8").splitlines()
+        acciones = [l for l in lineas if vr.RE_ACCION.match(l.strip().removeprefix("IF ("))]
+        self.assertGreaterEqual(len(acciones), 6)
+        self.assertLessEqual(len(acciones), 10)
+
+    def test_mutaciones_fallan(self):
+        for nombre, (archivo, viejo, nuevo, esperado) in MUTACIONES.items():
+            with self.subTest(nombre), tempfile.TemporaryDirectory() as tmp:
+                carpeta = Path(tmp)
+                for p in ROBIN.glob("*.txt"):
+                    shutil.copyfile(p, carpeta / p.name)
+                destino = carpeta / archivo
+                datos = destino.read_bytes()
+                self.assertIn(viejo.encode(), datos, "la mutación ya no encuentra su texto")
+                cuenta = -1 if nombre == "fin de línea LF" else 1
+                destino.write_bytes(datos.replace(viejo.encode(), nuevo.encode(), cuenta))
+                est = validar(carpeta)
+                self.assertTrue(any(esperado in e for e in est.errores), f"{nombre}: {est.errores[:3]}")
+
+
+if __name__ == "__main__":
+    unittest.main()

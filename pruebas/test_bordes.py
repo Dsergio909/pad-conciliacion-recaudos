@@ -1,0 +1,129 @@
+"""Casos borde que los datos de ejemplo no tocan: límites de la tolerancia, duplicados entre archivos y
+bancos, ids vacíos, montos ambiguos, codificación y TRM que falta. Los mismos casos borde corren por el SQL
+en herramientas/probar_sql.ps1 (verificar.py --bordes)."""
+import datetime as dt
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+import verificar as v  # noqa: E402
+
+
+class TestBordes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cfg = v.leer_config(RAIZ / "config.ejemplo.txt")
+        conc, cls.sin_trm = v.esperado_bordes(cls.cfg)
+        cls.filas = {(r["archivo"], r["linea"]): r for r in conc}
+
+    def estado(self, archivo, linea):
+        return self.filas[(archivo, str(linea))]["estado"]
+
+    def test_tolerancia_en_pesos_justo_en_el_limite(self):
+        self.assertEqual(self.estado("BANCO_UNO_BORDE_A.csv", 1), "EXACTA")     # diferencia = tolerancia
+        self.assertEqual(self.estado("BANCO_UNO_BORDE_A.csv", 2), "PARCIAL")    # un peso de menos
+        self.assertEqual(self.estado("BANCO_UNO_BORDE_A.csv", 3), "SOBREPAGO")  # un peso de más
+
+    def test_tolerancia_en_dolares_justo_en_el_limite(self):
+        self.assertEqual(self.estado("BANCO_DOS_BORDE_A.csv", 4), "EXACTA")
+        self.assertEqual(self.estado("BANCO_DOS_BORDE_A.csv", 5), "PARCIAL")
+
+    def test_duplicado_por_banco_e_id_aunque_llegue_en_otro_archivo(self):
+        self.assertEqual(self.estado("BANCO_UNO_BORDE_A.csv", 6), "EXACTA")
+        self.assertEqual(self.estado("BANCO_UNO_BORDE_B.csv", 7), "DUPLICADO")
+        self.assertEqual(self.estado("BANCO_DOS_BORDE_A.csv", 8), "EXACTA")  # mismo id, otro banco
+
+    def test_id_vacio_nunca_es_duplicado(self):
+        self.assertEqual(self.estado("BANCO_TRES_BORDE_A.csv", 9), "EXACTA")
+        self.assertEqual(self.estado("BANCO_TRES_BORDE_A.csv", 10), "EXACTA")
+
+    def test_moneda_se_normaliza(self):
+        fila, motivo = v.validar_fila("BANCO_UNO", ["01/12/2026", "100,00", " usd ", "FAC-000001", "X", "d"])
+        self.assertIsNone(motivo)
+        self.assertEqual(fila["moneda"], "USD")
+
+    def test_banco_uno_no_adivina_un_punto_que_no_es_de_miles(self):
+        for malo in ["1500.50", "1.5", "1.50,00", "12.34.5,00"]:
+            self.assertIsNone(v.normalizar_monto("BANCO_UNO", malo), malo)
+        self.assertEqual(v.normalizar_monto("BANCO_UNO", "1.500.000,00"), "1500000,00")
+        self.assertEqual(v.normalizar_monto("BANCO_UNO", "1500,5"), "1500,50")
+
+    def test_usd_sin_trm_vigente_no_inventa_tasa(self):
+        _, cartera, trm = v.datos_repo()
+        mov = {"seq": 1, "banco": "BANCO_UNO", "archivo": "x.csv", "linea": 1, "fecha": dt.date(2026, 12, 7),
+               "id_transaccion": "X-1", "referencia": "FAC-000001", "moneda": "USD", "monto_texto": "1000,00",
+               "descripcion": ""}
+        with self.assertRaisesRegex(ValueError, "sin TRM vigente"):
+            v.conciliar([mov], cartera, trm, self.cfg, "API")
+
+    def test_usd_sin_trm_rechaza_solo_esa_fila(self):
+        self.assertNotIn(("BANCO_DOS_BORDE_A.csv", "11"), self.filas)
+        self.assertEqual(self.sin_trm, [{"banco": "BANCO_DOS", "archivo": "BANCO_DOS_BORDE_A.csv", "linea": "11",
+                                         "fecha": "25/11/2026", "monto": "100,00", "moneda": "USD",
+                                         "referencia": "FAC-900010", "motivo": "sin_trm"}])
+        self.assertEqual(len(self.filas), 11)  # las otras 11 filas de los casos borde siguen conciliadas
+
+    def test_el_pago_sin_trm_no_suma_ni_vuelve_duplicado_al_mismo_id(self):
+        fila = self.filas[("BANCO_DOS_BORDE_B.csv", "12")]
+        self.assertEqual(fila["estado"], "EXACTA")          # no DUPLICADO: la fila sin_trm no cuenta
+        self.assertEqual(fila["pagado_factura"], "1000000")  # los 100 USD rechazados no suman
+
+
+class TestArchivosBorde(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        _, self.cartera, self.trm = v.datos_repo()
+        self.cfg = v.leer_config(RAIZ / "config.ejemplo.txt")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def simular(self):
+        return v.simular(self.tmp, self.cartera, self.trm, self.cfg, set())
+
+    def test_dos_extractos_vacios_iguales_el_segundo_es_repetido(self):
+        (self.tmp / "BANCO_DOS_FICTICIO_A.csv").write_bytes(b"")
+        (self.tmp / "BANCO_DOS_FICTICIO_B.csv").write_bytes(b"")
+        res = self.simular()
+        self.assertEqual(res.cuarentena, [{"archivo": "BANCO_DOS_FICTICIO_A.csv", "motivo": "archivo_vacio"}])
+        self.assertEqual(res.repetidos, ["BANCO_DOS_FICTICIO_B.csv"])
+
+    def test_banco_tres_guardado_en_utf8_va_a_cuarentena(self):
+        cab = "\t".join(v.FORMATOS["BANCO_TRES"][2])
+        fila = "01-12-2026\t1000,00\tCOP\tFAC-000001\tT-1\tConsignación año\tFICTICIO"
+        (self.tmp / "BANCO_TRES_FICTICIO_X.csv").write_bytes(f"{cab}\r\n{fila}\r\n".encode("utf-8"))
+        (self.tmp / "BANCO_TRES_FICTICIO_Y.csv").write_bytes(f"{cab}\r\n{fila.replace('T-1', 'T-2')}\r\n"
+                                                             .encode("cp1252"))
+        res = self.simular()
+        self.assertEqual(res.cuarentena, [{"archivo": "BANCO_TRES_FICTICIO_X.csv", "motivo": "codificacion_invalida"}])
+        self.assertEqual(res.movimientos[0]["descripcion"], "Consignación año")
+
+    def test_un_pago_en_usd_sin_trm_no_tumba_la_corrida(self):
+        cab = ";".join(v.FORMATOS["BANCO_UNO"][2])
+        filas = ["07/12/2026;1.000,00;USD;FAC-000001;U-1;Pago;FICTICIO",   # 7-dic: fuera del caché
+                 "01/12/2026;150.000,00;COP;;U-2;Pago;FICTICIO"]
+        (self.tmp / "BANCO_UNO_FICTICIO_X.csv").write_bytes(("\r\n".join([cab] + filas) + "\r\n").encode("utf-8"))
+        res = self.simular()  # antes: ValueError y la corrida entera quedaba FALLO
+        self.assertEqual([(r["linea"], r["motivo"]) for r in res.rechazos], [("1", "sin_trm")])
+        self.assertEqual([(r["linea"], r["estado"]) for r in res.conciliacion], [("2", "SIN_REFERENCIA")])
+        c = res.conteos()
+        self.assertEqual((c["filas_leidas"], c["filas_aceptadas"], c["filas_rechazadas"]), (2, 1, 1))
+        self.assertEqual(len(res.movimientos), 2)  # trabajo\movimientos.csv lleva las dos: el SQL decide
+
+    def test_en_la_corrida_el_pago_sin_trm_no_vuelve_duplicado_al_mismo_id(self):
+        # Lo mismo que el caso borde B-11, pero pasando por simular (lo que usa verificar_corrida).
+        cab = ";".join(v.FORMATOS["BANCO_UNO"][2])
+        filas = ["07/12/2026;1.000,00;USD;FAC-000001;U-1;Pago;FICTICIO",   # sin TRM: se rechaza
+                 "01/12/2026;150.000,00;COP;;U-1;Pago;FICTICIO"]           # mismo id en pesos
+        (self.tmp / "BANCO_UNO_FICTICIO_X.csv").write_bytes(("\r\n".join([cab] + filas) + "\r\n").encode("utf-8"))
+        res = self.simular()
+        self.assertEqual([(r["linea"], r["motivo"]) for r in res.rechazos], [("1", "sin_trm")])
+        self.assertEqual([(r["linea"], r["estado"]) for r in res.conciliacion], [("2", "SIN_REFERENCIA")])
+
+
+if __name__ == "__main__":
+    unittest.main()

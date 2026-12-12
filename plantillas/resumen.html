@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conciliación de recaudos {{FECHA_CORTE}} · datos ficticios</title>
+<!-- Plantilla del resumen. El subflujo Publicar cambia cada marcador entre llaves dobles con «Replace text» y la guarda en
+     salida\resumen_<fecha>.html con «Write text to file». Estilo «Libro auxiliar» (docs/estilo.md). -->
+<style>
+  :root {
+    --tinta: #262626; --renglon: #f4f4f1; --regla: #c9c9c2; --sello: #4b2e83;
+    --conciliado: #2e7d32; --diferencia: #9a6700; --rechazado: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #ffffff; color: var(--tinta);
+    font-family: "Source Sans 3", "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 24px 48px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+           border-bottom: 2px solid var(--sello); padding-bottom: 12px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; color: var(--sello); }
+  .sub { margin: 4px 0 0; }
+  .sello { border: 2px solid var(--sello); color: var(--sello); font-weight: 700; letter-spacing: .08em;
+           padding: 8px 14px; text-align: center; white-space: nowrap; }
+  h2 { font-size: 18px; color: var(--sello); margin: 32px 0 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--sello); color: #ffffff; text-align: left; font-weight: 600; padding: 6px 10px; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--regla); }
+  tbody tr:nth-child(even) td { background: var(--renglon); }
+  td.n, th.n { text-align: right; }
+  .conciliado { color: var(--conciliado); font-weight: 600; }
+  .diferencia { color: var(--diferencia); font-weight: 600; }
+  .rechazado { color: var(--rechazado); font-weight: 600; }
+  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .avisos { overflow-wrap: anywhere; }
+  .nota { overflow-wrap: anywhere; font-size: 14px; margin-top: 24px; border-top: 1px solid var(--regla); padding-top: 8px; }
+  @media (max-width: 640px) {
+    main { padding: 20px 14px 32px; }
+    header { flex-direction: column; }
+    .datos { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+    th, td { padding: 6px 5px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Conciliación de recaudos</h1>
+      <p class="sub">Distribuidora Páramo Alto S.A.S. (empresa ficticia) · corte {{FECHA_CORTE}}</p>
+    </div>
+    <div class="sello">DATOS FICTICIOS</div>
+  </header>
+
+  <h2>Resultado</h2>
+  <table>
+    <thead><tr><th>Estado</th><th>Qué significa</th><th class="n">Movimientos</th></tr></thead>
+    <tbody>
+      <tr><td class="conciliado">EXACTA</td><td>Lo pagado cubre la factura, dentro de la tolerancia</td><td class="n">{{EXACTAS}}</td></tr>
+      <tr><td class="diferencia">PARCIAL</td><td>Pagó menos que el saldo</td><td class="n">{{PARCIALES}}</td></tr>
+      <tr><td class="diferencia">SOBREPAGO</td><td>Pagó más que el saldo</td><td class="n">{{SOBREPAGOS}}</td></tr>
+      <tr><td class="diferencia">SIN_REFERENCIA</td><td>Entró plata sin factura, o con una que no está en la cartera</td><td class="n">{{SIN_REFERENCIA}}</td></tr>
+      <tr><td class="diferencia">DUPLICADO</td><td>El banco mandó el mismo movimiento otra vez: no se cuenta</td><td class="n">{{DUPLICADOS}}</td></tr>
+      <tr><td class="rechazado">RECHAZADO</td><td>Fila con fecha, monto, moneda o referencia inválida, o pago en USD sin TRM vigente</td><td class="n">{{RECHAZADAS}}</td></tr>
+    </tbody>
+  </table>
+
+  <div class="datos">
+    <section>
+      <h2>Archivos</h2>
+      <table>
+        <tbody>
+          <tr><td>Extractos leídos</td><td class="n">{{ARCHIVOS_LEIDOS}}</td></tr>
+          <tr><td>Repetidos (misma huella SHA-256)</td><td class="n">{{REPETIDOS}}</td></tr>
+          <tr><td>En cuarentena</td><td class="n">{{CUARENTENA}}</td></tr>
+          <tr><td>Filas leídas</td><td class="n">{{FILAS_LEIDAS}}</td></tr>
+          <tr><td>Filas aceptadas</td><td class="n">{{ACEPTADAS}}</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Corrida</h2>
+      <table>
+        <tbody>
+          <tr><td>Id</td><td class="n">{{ID_CORRIDA}}</td></tr>
+          <tr><td>Inicio</td><td class="n">{{INICIO}}</td></tr>
+          <tr><td>Fin</td><td class="n">{{FIN}}</td></tr>
+          <tr><td>Origen de la TRM</td><td class="n">{{TRM_ORIGEN}}</td></tr>
+          <tr><td>Estado</td><td class="n">{{ESTADO}}</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <h2>Avisos</h2>
+  <p class="avisos">{{AVISOS}}</p>
+
+  <p class="nota">El detalle fila por fila está en conciliacion_{{FECHA_ARCHIVO}}.csv y .xlsx, y los rechazos en rechazos_{{FECHA_ARCHIVO}}.csv.
+  TRM: Superintendencia Financiera de Colombia, datos.gov.co (conjunto 32sa-8pi3), licencia CC BY-SA 4.0.
+  Power Automate for desktop, build {{BUILD_PAD}}.</p>
+</main>
+</body>
+</html>

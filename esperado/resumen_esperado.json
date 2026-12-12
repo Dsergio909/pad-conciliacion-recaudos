@@ -1,0 +1,25 @@
+{
+  "escenario": "limpio",
+  "archivos_en_entrada": 18,
+  "archivos_leidos": 15,
+  "archivos_repetidos": 1,
+  "archivos_cuarentena": 2,
+  "filas_leidas": 539,
+  "filas_aceptadas": 512,
+  "filas_rechazadas": 27,
+  "exactas": 410,
+  "parciales": 30,
+  "sobrepagos": 15,
+  "sin_referencia": 45,
+  "duplicados": 12,
+  "rechazos_por_motivo": {
+    "fecha_invalida": 4,
+    "moneda_invalida": 4,
+    "monto_cero": 3,
+    "monto_invalido": 5,
+    "referencia_invalida": 10,
+    "sin_trm": 1
+  },
+  "facturas": 400,
+  "facturas_sin_pago": 30
+}

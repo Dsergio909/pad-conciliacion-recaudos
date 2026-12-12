@@ -1,0 +1,6 @@
+# Escenario «fallas» (lo usa lanzar.ps1 -Escenario fallas).
+# Estas claves pisan las de config.txt: el flujo lee primero este archivo, copiado a
+# demo\control\config_escenario.txt, y toma la primera aparición de cada clave.
+# trm.invalid es un dominio reservado que nunca existe (RFC 2606): la API falla sin tocar la red ni el PC.
+url_trm=https://trm.invalid/resource/32sa-8pi3.json
+reintentos_trm=2

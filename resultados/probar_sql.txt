@@ -1,0 +1,7 @@
+COMPARACION SQL contra oráculo: 512 filas esperadas, 0 diferencias
+COMPARACION SIN_TRM contra oráculo: 1 filas esperadas, 0 diferencias
+bordes: COMPARACION SQL contra oráculo: 11 filas esperadas, 0 diferencias
+bordes: COMPARACION SIN_TRM contra oráculo: 1 filas esperadas, 0 diferencias
+Cadena: Provider=Microsoft.ACE.OLEDB.16.0;Data Source=<raiz_demo>\trabajo\;Extended Properties="text;HDR=Yes;FMT=Delimited"
+Regional: separador decimal de Windows «,»; archivo «1234.56» con DecimalSymbol=. leído (×100) como 123456 y mes 12 -> el schema.ini manda
+PROBAR_SQL: OK · ACE OLEDB 16.0 (64 bits) · filas SQL 512 · filas oráculo 512 · diferencias 0 · sin_trm 1 fila(s), 0 diferencias · casos borde 11 filas, 0 diferencias, sin_trm 1 fila(s), 0 diferencias · DecimalSymbol del schema.ini respetado

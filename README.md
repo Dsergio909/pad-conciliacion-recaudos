@@ -1,0 +1,129 @@
+# Conciliación de recaudos con Power Automate for desktop
+
+> **Borrador.** Esta versión tiene todo lo que se puede construir y probar sin abrir Power Automate: los datos de ejemplo, las reglas, el SQL, el verificador, las plantillas y el lanzador. El flujo de Power Automate for desktop todavía no está armado: su diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md). Las cifras de una corrida real del flujo se agregan cuando exista.
+
+**Herramientas:** Power Automate for desktop (RPA attended) · Excel · SQL sobre archivos de texto (motor de Access) · Python y PowerShell para las pruebas.
+
+Una distribuidora que vende a crédito recibe cada mañana los extractos de tres bancos, cada uno con su propio formato. Alguien los cruza a mano contra la cartera abierta para saber qué factura quedó pagada, cuál pagó de menos o de más y qué plata entró sin referencia. Es lento y se equivoca fácil: el mismo pago llega dos veces, una fecha no existe, un archivo viene vacío.
+
+La empresa, los clientes, los bancos y los pagos son **ficticios**. La TRM sí es la oficial.
+
+Así se hace hoy, a mano:
+
+![Cruce manual en Excel, datos ficticios](docs/capturas/antes_cruce_manual.png)
+
+## Qué hace
+
+1. Lee los extractos de la carpeta de entrada y detecta el banco por el nombre del archivo.
+2. Separa los archivos repetidos por su huella SHA-256, para no contar dos veces un extracto que el banco reenvió.
+3. Pone en cuarentena los archivos que no se pueden leer (vacíos, con columnas cambiadas o bloqueados) y sigue con los demás.
+4. Valida cada fila: fecha real, monto mayor que cero, moneda COP o USD y referencia con forma de factura. Las filas malas van a un archivo de rechazos con su motivo.
+5. Pasa los pagos en dólares a pesos con la TRM vigente de su fecha, que baja de datos.gov.co. Si la API no responde, usa una copia guardada y lo deja marcado. Si un pago en dólares cae en una fecha que ninguna TRM cubre, rechaza solo esa fila (`sin_trm`) y sigue con las demás.
+6. Concilia con SQL: cada movimiento queda `EXACTA`, `PARCIAL`, `SOBREPAGO`, `SIN_REFERENCIA` o `DUPLICADO`.
+7. Publica la conciliación en CSV, en Excel y en un resumen HTML, y anota la corrida en una bitácora, aunque algo haya fallado.
+
+Las reglas exactas están en [docs/reglas.md](docs/reglas.md) y los formatos de cada banco en [docs/formatos_bancos.md](docs/formatos_bancos.md).
+
+```mermaid
+flowchart TD
+    L[lanzar.ps1: prepara la carpeta y escribe el id de la corrida] --> M
+    subgraph M[Main: dentro de un On block error]
+      P[Preparar: carpetas, lista de extractos, huellas] --> V[Leer_y_validar: banco, archivo y filas]
+      V --> C[Conciliar: TRM y SQL]
+      C --> U[Publicar: CSV, Excel, resumen HTML]
+    end
+    P -->|huella ya procesada| R[procesados con sufijo _repetido]
+    P -->|archivo bloqueado| Q[cuarentena: se queda en entrada]
+    V -->|vacío, columnas cambiadas, codificación| Q2[cuarentena]
+    V -->|fila mala| X[rechazos con su motivo]
+    C -->|la API no responde después de los reintentos| K[TRM de la copia guardada, marcada]
+    C -->|pago en USD sin TRM vigente| X
+    M -->|siempre, también si falla| B[bitácora: OK, OK_CON_AVISOS o FALLO]
+    B --> VF[verificar.py: lo compara todo contra el oráculo]
+```
+
+El resumen se ve así (muestra llenada con los resultados esperados del caso, no con una corrida del flujo):
+
+![Resumen de la conciliación, muestra con datos ficticios](docs/capturas/muestra_resumen_1280.png)
+
+En un celular, a 390 de ancho: [docs/capturas/muestra_resumen_390.png](docs/capturas/muestra_resumen_390.png).
+
+## Cómo está comprobado
+
+- **Un oráculo aparte.** [verificar.py](verificar.py) recalcula toda la conciliación en Python, sin SQL y sin Power Automate, desde los mismos archivos. Compara, fila por fila, el CSV, la hoja `Detalle` del Excel, los rechazos, la cuarentena y la bitácora que deja el flujo.
+- **El SQL contra el oráculo.** [herramientas/probar_sql.ps1](herramientas/probar_sql.ps1) corre [sql/conciliar.sql](sql/conciliar.sql) y [sql/sin_trm.sql](sql/sin_trm.sql) con la misma cadena de conexión que usará el flujo. Resultado en [resultados/probar_sql.txt](resultados/probar_sql.txt): 512 filas del SQL contra 512 del oráculo, 0 diferencias, y 1 pago en dólares sin TRM vigente, el mismo que rechaza el oráculo. Además corre 12 movimientos de casos borde que los datos de ejemplo no tocan (la tolerancia justo en el límite y un peso por fuera, en pesos y en dólares; el mismo movimiento en el extracto de otro día; el mismo id en otro banco; ids vacíos; un pago en dólares sin TRM seguido del mismo id en pesos): 11 conciliados y 1 rechazado, 0 diferencias. La misma prueba confirma que el `schema.ini` manda sobre la configuración regional de Windows.
+- **Pruebas con `unittest`** ([resultados/unittest.txt](resultados/unittest.txt)): que el generador de datos dé siempre lo mismo, que cada una de las 13 fallas sembradas exista y termine como se espera, que el oráculo coincida con la verdad del generador, que el verificador encuentre diferencias sembradas a propósito en los tres escenarios (un monto cambiado, una fila de más o de menos, la bitácora mal, la TRM con el origen equivocado, un rechazo cambiado, un archivo que no llegó a cuarentena) y que no haya datos personales en el repo, tampoco en los metadatos del Excel. En GitHub Actions corren solo estas pruebas de Python: el SQL necesita el motor de Access de Windows y el flujo necesita Power Automate for desktop.
+
+Las 13 fallas sembradas están en [esperado/casos.csv](esperado/casos.csv): movimiento duplicado, monto con punto de miles, fecha 31/02, referencia con espacios o en minúscula, pago parcial, sobrepago, pago en dólares, archivo vacío, columnas cambiadas, archivo en Windows-1252 con tildes, archivo repetido, archivo bloqueado y pago en dólares de una fecha sin TRM vigente.
+
+## De dónde sale la TRM
+
+- **Conjunto:** «Tasa de Cambio Representativa del Mercado- TRM» (`32sa-8pi3`), publicado por la Superintendencia Financiera de Colombia en [datos.gov.co](https://www.datos.gov.co/resource/32sa-8pi3.json).
+- **Licencia:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La copia guardada [datos/trm_cache.csv](datos/trm_cache.csv) lleva la consulta exacta, la fecha y hora en que se bajó (12-dic-2026) y su aviso en [datos/LICENCIA_TRM.md](datos/LICENCIA_TRM.md).
+- **Ojo con el fin de semana:** la TRM de una fecha es la del registro que la cubre (`vigenciadesde <= fecha <= vigenciahasta`). El registro del sábado 28-nov-2026 vale 3.498,46 y cubre hasta el lunes 30-nov, así que un pago del lunes usa ese valor.
+
+## Cómo reproducirlo
+
+Necesitas Windows, Excel de 64 bits, Python 3.12 y Power Automate for desktop.
+
+```powershell
+git clone <este repo>
+cd pad-conciliacion-recaudos
+py -3.12 -m unittest discover -s pruebas -t .     # pruebas de Python
+powershell -NoProfile -ExecutionPolicy Bypass -File .\herramientas\probar_sql.ps1   # el SQL contra el oráculo
+```
+
+El `-ExecutionPolicy Bypass` es porque Windows, recién instalado, no deja correr scripts de PowerShell; así vale solo para ese comando y no cambia nada del PC.
+
+Para el flujo:
+
+1. Instala Power Automate for desktop desde la Microsoft Store y entra con tu cuenta.
+2. Crea el flujo `PAD_Conciliacion_Recaudos` con los subflujos `Preparar`, `Leer_y_validar`, `Conciliar` y `Publicar`, y ármalos siguiendo [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md).
+3. Copia `config.ejemplo.txt` a `config.txt` y cambia `{REPO}` por la carpeta del repo. En `Main`, `RutaConfig` debe apuntar a ese `config.txt`.
+4. Corre `powershell -NoProfile -ExecutionPolicy Bypass -File .\lanzar.ps1 -Escenario limpio`, después con `-Escenario repetido` y con `-Escenario fallas`. El lanzador prepara la carpeta `demo\`, abre el flujo, espera la fila de la bitácora y corre el verificador.
+
+Power Automate pide confirmar cada vez que un flujo se abre desde un enlace. Ese aviso se deja encendido: Microsoft advierte que apagarlo es un riesgo de seguridad. Tampoco hay una tarea programada: lanzar el flujo es decisión de quien lo usa.
+
+Build de Power Automate con que se probó: pendiente (se anota cuando el flujo corra). Un flujo hecho en una versión más nueva puede no abrir en una más vieja.
+
+## Lo que todavía no
+
+- El flujo de Power Automate for desktop no está armado ni corrido. Por ahora están probados, cada uno por su lado, el SQL, el verificador, las plantillas y el lanzador.
+- Corre en un solo PC, con alguien presente, a mano o con el lanzador. Power Automate en la nube exige una cuenta de trabajo o de estudio desde julio de 2025, así que no hay disparadores en la nube, aprobaciones, Copilot, historial central ni ejecución desatendida. Cómo sería en la nube está en [docs/equivalente_nube.md](docs/equivalente_nube.md), sin comprobar.
+- No manda correo: el aviso es el resumen HTML.
+- La letra del resumen es Segoe UI; la que define la guía de estilo (Source Sans 3) todavía no está en el repo.
+
+Por qué se hizo así (escritorio y no nube, SQL, todo leído como texto, un oráculo aparte): [docs/decisiones.md](docs/decisiones.md).
+
+## Qué hay en el repo
+
+| Carpeta | Qué tiene |
+|---|---|
+| `datos/` | El generador de datos ficticios, los extractos de ejemplo, la cartera y la copia de la TRM |
+| `esperado/` | La verdad del generador: conciliación esperada, resumen y las 13 fallas |
+| `sql/` | La consulta de conciliación y la de los pagos sin TRM, comentadas línea por línea, y su `schema.ini` |
+| `flujo/` | El diseño del flujo acción por acción |
+| `plantillas/` | La plantilla de Excel y el resumen HTML |
+| `herramientas/` | Preparar la carpeta de la demo, probar el SQL y el lanzador, crear la plantilla y quitarle los metadatos, leer el Excel |
+| `pruebas/` | Pruebas con `unittest` |
+| `docs/` | Reglas, formatos de los bancos, decisiones, el equivalente en la nube y la guía de estilo |
+| `revision/` | Un script para pedirle una segunda opinión a una IA local |
+
+## Cómo explicarlo en 2 minutos
+
+> Muchas áreas financieras arman reportes a mano en Excel todos los días. Tomé uno típico: cruzar los pagos que llegan en los extractos de los bancos contra las facturas pendientes.
+>
+> Lo armé con Power Automate for desktop porque es lo que se puede usar con una cuenta personal: la versión en la nube ya no la acepta. Inventé una distribuidora, tres bancos con formatos distintos y una semana de pagos, y sembré a propósito trece fallas de las que pasan en la vida real: un pago repetido, una fecha que no existe, un archivo vacío, otro con las columnas cambiadas, uno que el banco manda dos veces.
+>
+> El flujo lee todo como texto para no depender de cómo esté configurado Windows, pasa los dólares a pesos con la TRM oficial y concilia con una consulta SQL. Si un archivo viene mal, lo aparta y sigue. Al final deja un Excel, un resumen y una bitácora, también cuando algo falla.
+>
+> Para no tener que creerme, hay un verificador que hace toda la conciliación por otro camino, en Python, y la compara fila por fila con lo que deja el flujo. Y probé que el verificador sí encuentra errores cuando los siembro.
+
+## Sobre cómo lo hice
+
+El código, el SQL y el diseño del flujo los hizo Claude (IA) conmigo. Yo definí el problema, las reglas y los casos de falla, y revisé los resultados. Las pruebas están para que nada de esto dependa de creerme.
+
+## Licencia
+
+- Código y plantillas: [MIT](LICENSE).
+- `datos/trm_cache.csv`: datos de la Superintendencia Financiera de Colombia en datos.gov.co, bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), no bajo MIT.

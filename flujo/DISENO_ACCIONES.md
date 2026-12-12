@@ -1,0 +1,212 @@
+# Diseño acción por acción del flujo `PAD_Conciliacion_Recaudos`
+
+Es la guía para armar el flujo en Power Automate for desktop (PAD) y el plan B si el texto pegado de un subflujo falla. Los `.txt` de cada subflujo (`flujo/Main.txt`, `flujo/Preparar.txt`, …) NO están en esta versión: se escriben en la fase B a partir de un ejemplo real copiado de la build instalada, porque Microsoft no publica la gramática de ese texto.
+
+Los nombres de las acciones y de sus parámetros están en inglés, tal como salen en las páginas oficiales de referencia (consultadas el 12-dic-2026). Un nombre que no se pudo abrir en la página oficial dice **sin comprobar**.
+
+| Grupo | Referencia oficial |
+|---|---|
+| Archivo | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file |
+| Carpeta | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder |
+| Texto | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text |
+| Fecha y hora | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime |
+| Variables | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables |
+| Base de datos | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/database |
+| Web | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web |
+| Scripts | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting |
+| Excel | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel |
+| Control del flujo | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/flowcontrol |
+| Condicionales | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/conditionals |
+| Ciclos | https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/loops |
+| Cuadros de mensaje | la página `actions-reference/messageboxes` respondió 404 el 12-dic-2026: **sin comprobar** |
+
+## Reglas generales
+
+- **Sin variables de entrada ni de salida.** Todo entra y sale por archivos. Si el flujo tuviera entradas, la consola las pediría en pantalla.
+- **Una sola ruta escrita a mano:** `RutaConfig` en Main, que apunta al `config.txt` del repo. Es la única línea que se cambia al clonar en otro PC. Todas las demás rutas salen de `config.txt`.
+- **Nada depende de la configuración regional.** Todo se lee como texto (`Read from CSV file` con todo como texto, o `Read text from file`), se normaliza con acciones de texto y se escribe como texto. Las fechas usan `Convert text to datetime` con formato propio (`Date is represented in custom format`).
+- **Sin acciones de interfaz ni de imagen.** Solo archivos, texto, SQL, web service, Excel (instancia oculta) y PowerShell.
+- **Sin `Run Python script`.** Python solo comprueba desde afuera (`verificar.py`).
+- **Variables globales.** En PAD las variables de un subflujo se ven en todos los demás del mismo flujo; por eso los subflujos se pasan datos por variables con nombre fijo (tabla al final).
+
+## Archivos que usa el flujo (bajo `raiz_demo`)
+
+| Ruta | Quién la escribe | Formato |
+|---|---|---|
+| `entrada\*.csv` | `preparar_demo.ps1` (en producción, quien baja los extractos) | ver `docs/formatos_bancos.md` |
+| `cartera\cartera_abierta.csv` | `preparar_demo.ps1` | `;`, UTF-8 con BOM |
+| `control\corrida.txt` | `lanzar.ps1` | una línea: GUID de la corrida |
+| `control\config_escenario.txt` | `preparar_demo.ps1` (solo escenario `fallas`) | clave=valor; gana sobre `config.txt` |
+| `control\procesados.csv` | el flujo | `huella;archivo;id_corrida;fecha_proceso` |
+| `control\bitacora.csv` | el flujo | columnas de `docs/reglas.md` §4 |
+| `trabajo\schema.ini`, `trabajo\cartera_abierta.csv` | Conciliar (copia) | |
+| `trabajo\movimientos.csv`, `trabajo\rechazos.csv`, `trabajo\trm.csv` | Leer_y_validar y Conciliar (Conciliar anexa a `rechazos.csv` los `sin_trm`) | `;`, UTF-8 con BOM, coma decimal, fechas dd/mm/aaaa (así se probó con `herramientas/probar_sql.ps1`) |
+| `salida\conciliacion_<fecha>.csv`, `rechazos_<fecha>.csv`, `cuarentena_<fecha>.csv`, `cuadre_trm_<fecha>.csv`, `conciliacion_<fecha>.xlsx`, `resumen_<fecha>.html` | el flujo | `;` y formato español |
+
+---
+
+## 1. Subflujo `Main`
+
+Lee la configuración, llama a los demás en orden y SIEMPRE escribe la fila de la bitácora.
+
+| # | Acción | Parámetros | Produce | Si falla |
+|---|---|---|---|---|
+| 1 | `Set variable` | `RutaConfig` = la ruta del `config.txt` del repo | `RutaConfig` | |
+| 2 | `Get current date and time` | Retrieve: Current date and time · Time zone: System time zone | `CurrentDateTime` → se guarda en `Inicio` con `Set variable` | |
+| 3 | `Set variable` | `EstadoCorrida` = `OK` · `MensajeError` = vacío · `Avisos` = vacío · contadores en 0 (`ArchivosLeidos`, `ArchivosRepetidos`, `ArchivosCuarentena`, `FilasLeidas`, `FilasAceptadas`, `FilasRechazadas`) | | |
+| 4 | `On block error` (Name: `Corrida`) | Retry policy: None · Handle flow terminating errors: activado · al fallar: seguir al final del bloque y poner `EstadoCorrida` = `FALLO` | | ver «Errores» abajo |
+| 4.1 | `Read text from file` | File path: `%RutaConfig%` · Store content as: List (each line is a list item) · Encoding: UTF-8 | `FileContents` → `LineasConfig` | sale del bloque: `FALLO` |
+| 4.2 | `If file exists` | `%RaizDemo%\control\config_escenario.txt` (después de 4.4 para `raiz_demo`) → `Read text from file` y se ponen sus líneas ANTES de las de `config.txt` (`Merge lists`) | | |
+| 4.3 | `For each` | sobre `LineasConfig`: se salta la línea si `Starts with` `#` o `Is empty`; `Split text` con `=` (Delimiter: Custom) | `TextList` | |
+| 4.4 | `If` + `Set variable` | por clave: `raiz_demo`→`RaizDemo`, `repo`→`Repo`, `fecha_corte`→`FechaCorte`, `url_trm`→`UrlTrm`, `reintentos_trm`→`ReintentosTrm`, `tolerancia_cop`→`TolCop`, `tolerancia_usd_pct`→`TolUsdPct`, `build_pad`→`BuildPad`. **Gana la primera vez que sale la clave**: antes de asignar, `If` la variable `Is empty` | | |
+| 4.5 | `If file exists` | `%RaizDemo%\control\corrida.txt` → `Read text from file` (Store content as: Single text value) + `Trim text` | `IdCorrida` | |
+| 4.6 | `Else` | `Convert datetime to text` de `Inicio` con formato `yyyyMMdd_HHmmss` y `Set variable` `IdCorrida` = `PAD_%texto%` | | |
+| 4.7 | `Run subflow` | `Preparar` | | |
+| 4.8 | `Run subflow` | `Leer_y_validar` | | |
+| 4.9 | `If` | `ArchivosLeidos` > 0 → `Run subflow` `Conciliar` y `Run subflow` `Publicar`. Si es 0 (escenario `repetido`: todo es repetido o va a cuarentena), no se reescribe la conciliación, los rechazos ni el Excel, y `TrmOrigen` queda vacío | | |
+| 5 | `End` (del `On block error`) | | | |
+| 6 | `If` | `EstadoCorrida` = `FALLO` → `Get last error` (Clear error: activado) y `Set variable` `MensajeError` = `%LastError.Message%` (se cambian `;` y saltos de línea por espacio con `Replace text`) | `LastError` | |
+| 7 | `Else if` | `Avisos` `Is not empty` → `EstadoCorrida` = `OK_CON_AVISOS` | | |
+| 8 | `Get current date and time` | igual que 2 | `Fin` | |
+| 9 | `Subtract dates` | From date: `Fin` · Subtract date: `Inicio` · Get difference in: Seconds | `TimeDifference` → `DuracionS` | |
+| 10 | `Convert datetime to text` | `Inicio` y `Fin` con formato custom `dd/MM/yyyy HH:mm:ss` | | |
+| 11 | `If file exists` (Doesn't exist) | `%RaizDemo%\control\bitacora.csv` → `Write text to file` con el encabezado de `docs/reglas.md` §4 | | |
+| 12 | `Write text to file` | File path: `%RaizDemo%\control\bitacora.csv` · Text: la fila `id_corrida;inicio;fin;…;build_pad` · Append new line: activado · If file exists: Append content · Encoding: UTF-8 | | Si esto falla, la corrida no deja rastro: por eso va FUERA del `On block error` y es lo último |
+| 13 | `Display message` | Título «Conciliación de recaudos», texto con el estado y la ruta del resumen HTML, cierre automático a los pocos segundos | | **sin comprobar**: nombres exactos de los parámetros (la página de cuadros de mensaje no abrió) |
+
+**Errores.** El `On block error` de Main atrapa cualquier error que se escape de los subflujos. Con «Handle flow terminating errors» activado también atrapa errores que normalmente detendrían el flujo. Al salir del bloque, la bitácora se escribe igual, con `FALLO` y el mensaje de `Get last error`.
+
+---
+
+## 2. Subflujo `Preparar`
+
+Crea las carpetas que falten, lista los extractos y separa los repetidos por su huella.
+
+| # | Acción | Parámetros | Produce | Si falla |
+|---|---|---|---|---|
+| 1 | `For each` sobre la lista `entrada, cartera, procesados, cuarentena, salida, trabajo, control` (`Create new list` + `Add item to list`) | | | |
+| 1.1 | `If folder exists` (Doesn't exist) → `Create folder` | Create new folder into: `%RaizDemo%` · New folder name: el ítem | `NewFolder` | error al bloque de Main |
+| 2 | `If file exists` (Doesn't exist) `control\procesados.csv` → `Write text to file` con `huella;archivo;id_corrida;fecha_proceso` | Encoding: UTF-8 | | |
+| 2b | `Write text to file` | `salida\cuarentena_<fecha>.csv` con el encabezado `archivo;motivo` · If file exists: Overwrite content · Encoding: UTF-8. Cada corrida empieza su propia lista de cuarentena (los pasos 6.1 y 4.8 de Leer_y_validar anexan) | | |
+| 3 | `Read text from file` | `control\procesados.csv` · Store content as: Single text value | `HuellasPrevias` (texto) | |
+| 4 | `Get files in folder` | Folder: `%RaizDemo%\entrada` · File filter: `*.csv` · Include subfolders: desactivado · Sort by: Name · Descending: desactivado | `Files` → `Extractos` | error al bloque de Main |
+| 5 | `Create new list` ×2 | | `ArchivosALeer`, `HuellasALeer` | |
+| 6 | `For each` `Archivo` en `Extractos` | | | |
+| 6.1 | `Run PowerShell script` | Código: `(Get-FileHash -Algorithm SHA256 -LiteralPath '%Archivo.FullName%').Hash` | `PowershellOutput`, `ScriptError` | Si `ScriptError` `Is not empty` (el archivo está bloqueado): se anota `archivo_bloqueado` en `cuarentena_<fecha>.csv` y en `Avisos`, `Increase variable` `ArchivosCuarentena`, el archivo se deja en `entrada\` y `Next loop` |
+| 6.2 | `Trim text` | `PowershellOutput` | `Huella` | |
+| 6.3 | `If` | `HuellasPrevias` Contains `%Huella%` **o** `HuellasALeer` Contains `%Huella%` → `Move file(s)` a `procesados\` con el nombre `<nombre>_repetido.csv` (primero `Rename file(s)` en `entrada\`, luego `Move file(s)` con If file exists: Overwrite) · `Increase variable` `ArchivosRepetidos` · `Next loop` | | |
+| 6.4 | `Add item to list` | `Archivo` a `ArchivosALeer` y `Huella` a `HuellasALeer`. La huella queda anotada aquí, antes de validar el archivo: un segundo archivo igual es repetido aunque el primero termine en cuarentena (`docs/reglas.md` §1) | | |
+
+---
+
+## 3. Subflujo `Leer_y_validar`
+
+Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimientos.csv`. Reglas: `docs/reglas.md` §1 y §2. Formatos: `docs/formatos_bancos.md`.
+
+| # | Acción | Parámetros | Produce | Si falla |
+|---|---|---|---|---|
+| 1 | `Write text to file` | `trabajo\movimientos.csv` con el encabezado `seq;banco;archivo;linea;fecha;fecha_texto;id_transaccion;referencia;moneda;monto;monto_texto;descripcion` · If file exists: Overwrite content · Encoding: UTF-8 | | |
+| 2 | `Write text to file` | `trabajo\rechazos.csv` con `banco;archivo;linea;fecha;monto;moneda;referencia;motivo` (Overwrite). Va a `trabajo\` y no a `salida\`: si la corrida no lee ningún archivo, los rechazos de la corrida anterior se quedan como estaban | | |
+| 3 | `Set variable` | `Seq` = 0 | | |
+| 4 | `For each` `Archivo` en `ArchivosALeer` (con su índice para tomar la `Huella`) | | | |
+| 4.1 | `If` / `Else if` | `Archivo.Name` `Starts with` `BANCO_UNO_` / `BANCO_DOS_` / `BANCO_TRES_` → `Set variable` `Banco`, `Separador`, `Encabezado`, `PatronFecha`, `FormatoFecha`. `Else` → motivo `banco_desconocido` (paso 4.8) | | |
+| 4.2 | Solo Banco Tres: `Run PowerShell script` | Si el archivo ya viene en UTF-8 (BOM, o tildes que son UTF-8 válido), sale con error; si no, lo pasa de Windows-1252 a UTF-8 en `trabajo\`: `$b=[IO.File]::ReadAllBytes('%Archivo.FullName%'); $u8=$false; if ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) { $u8=$true } elseif ($b | Where-Object { $_ -gt 127 }) { try { [void](New-Object Text.UTF8Encoding $false, $true).GetString($b); $u8=$true } catch {} }; if ($u8) { throw 'UTF-8' }; $t=[Text.Encoding]::GetEncoding(1252).GetString($b); [IO.File]::WriteAllText('%RaizDemo%\trabajo\%Archivo.Name%',$t,(New-Object Text.UTF8Encoding $true))`. Desde ahí se lee la copia | `PowershellOutput`, `ScriptError` | `ScriptError` no vacío → `codificacion_invalida` |
+| 4.3 | `Read text from file` | El archivo (o la copia) · Store content as: Single text value · Encoding: UTF-8 | `FileContents` → `Texto` | error de lectura → `archivo_bloqueado` |
+| 4.4 | `If` | `Texto` Contains el carácter de reemplazo U+FFFD → `codificacion_invalida` | | |
+| 4.5 | `Split text` | `Texto` · Separator type: Standard · Standard delimiter: New line · luego se quitan las líneas vacías (`For each` + `Is not blank`) | `TextList` → `Lineas` | |
+| 4.6 | `If` | `Lineas.Count` < 2 → `archivo_vacio` | | |
+| 4.7 | `If` | `Trim text` de `Lineas[0]` (y sin BOM: `Replace text` de U+FEFF por nada) `Not equal to` `Encabezado` → `encabezados_distintos` | | |
+| 4.8 | (archivo malo) | `Write text to file` (Append) en `salida\cuarentena_<fecha>.csv` la fila `archivo;motivo` · `Move file(s)` a `cuarentena\` (If file exists: Overwrite) · anota el motivo en `Avisos` · `Increase variable` `ArchivosCuarentena` · `Next loop` | | |
+| 4.9 | `Read from CSV file` | File path: el archivo o la copia UTF-8 · Encoding: UTF-8 · Trim fields: activado · First line contains column names: activado · Get CSV fields as text: activado · Columns separator: Predefined · Separator: Semicolon (Uno), Comma (Dos) o Tab (Tres) | `CSVTable` → `Tabla` | `CSV parsing failed` → `encabezados_distintos` y cuarentena |
+| 4.10 | `Increase variable` | `ArchivosLeidos` en 1 | | |
+| 4.11 | `For each` `Fila` en `Tabla` (con `Linea` = índice + 1) | | | |
+| a | `Increase variable` | `FilasLeidas` | | |
+| b | `If` | la fila no tiene 7 columnas → motivo `fila_mal_formada` | | |
+| c | `Parse text` | Fecha con la regex del banco (Is regular expression: activado; First occurrence only: activado) | `Match` | sin coincidencia → `fecha_invalida` |
+| d | `Convert text to datetime` | Date is represented in custom format: activado · Custom format: `dd/MM/yyyy`, `yyyy-MM-dd` o `dd-MM-yyyy` según el banco | `TextAsDateTime` | el `On error` de la acción (Continue flow run, Go to next action) marca `fecha_invalida`: así se rechaza el 31/02 |
+| e | `Convert datetime to text` | `dd/MM/yyyy` | `FechaTexto` | |
+| f | `Parse text` + `Replace text` | Monto según el banco (`docs/reglas.md` §2): Uno, si trae `.` debe cumplir `^\d{1,3}(\.\d{3})+(,\d{1,2})?$` (si no, `monto_invalido`) y luego se quitan los `.`; Dos, regla `^\d{1,3}(\.\d{3})+$`; Tres, nada. Use regular expressions for find and replace: activado | | |
+| g | `Parse text` | `^\d+(,\d{1,2})?$` sobre el monto normalizado | `Match` | sin coincidencia → `monto_invalido` |
+| h | `If` | el monto, sin la coma ni los ceros, queda vacío → `monto_cero` | | |
+| i | `Change text case` (To upper case) + `Trim text` | moneda; si no es `COP` ni `USD` → `moneda_invalida` | | |
+| j | `Replace text` (regex `\s` por nada) + `Change text case` | referencia; si no está vacía y no cumple `^FAC-\d{6}$` (`Parse text`) → `referencia_invalida` | | |
+| k | (fila mala) | `Write text to file` (Append) en `trabajo\rechazos.csv` con los valores tal como venían y el motivo · `Increase variable` `FilasRechazadas` · `Next loop` | | |
+| l | (fila buena) | `Pad text` para completar los decimales a 2 · `Increase variable` `Seq` · `Write text to file` (Append, UTF-8) la fila en `trabajo\movimientos.csv` · `Increase variable` `FilasAceptadas` | | |
+
+Por qué Banco Tres pasa por PowerShell: `Read text from file` y `Read from CSV file` ofrecen System default, ASCII, Unicode, Unicode big-endian y UTF-8, pero no Windows-1252. «System default» depende de la configuración del PC, y el diseño prohíbe depender de ella. `Run PowerShell script` sí permite nombrar la página de códigos 1252.
+
+---
+
+## 4. Subflujo `Conciliar`
+
+| # | Acción | Parámetros | Produce | Si falla |
+|---|---|---|---|---|
+| 1 | `Copy file(s)` | `%Repo%\sql\schema.ini` y `%RaizDemo%\cartera\cartera_abierta.csv` → `trabajo\` · If file exists: Overwrite | | error al bloque de Main |
+| 2 | `Set variable` | `TrmOrigen` = `API`, `Intento` = 0 | | |
+| 3 | `Loop condition` | mientras `Intento` < `ReintentosTrm` y `TrmOk` = falso | | |
+| 3.1 | `Increase variable` | `Intento` | | |
+| 3.2 | `Invoke web service` | URL: `%UrlTrm%` · Method: GET · Accept: `application/json` · Content type: `application/json` · Connection timeout: 30 · Fail on error status: activado · Save response: Get text into variable · Encoding: UTF-8 | `WebServiceResponse`, `StatusCode` | `On error` de la acción: Continue flow run · Go to next action. Si `StatusCode` no es 200 o hubo error, `Wait` unos segundos y otra vuelta |
+| 3.3 | `Convert JSON to custom object` | `WebServiceResponse` | `JsonAsCustomObject` | `Error parsing the JSON` → otra vuelta |
+| 4 | `If` | sin respuesta buena después de los intentos → `TrmOrigen` = `TRM de caché`, se lee `%Repo%\datos\trm_cache.csv` con `Read from CSV file` (Semicolon, todo como texto) y se anota en `Avisos` | | |
+| 5 | `For each` registro | `Write text to file` (Append) en `trabajo\trm.csv`: `desde;hasta;valor;valor_texto;origen` con `Convert text to datetime` de `vigenciadesde`/`vigenciahasta` (formato `yyyy-MM-ddTHH:mm:ss.fff`) y el valor con coma decimal (`Replace text` `.` por `,`) | | |
+| 6 | Solo si la API respondió | `Write text to file` `salida\cuadre_trm_<fecha>.csv`: por cada fecha, valor de la API, valor del caché y diferencia (debe ser 0) | | |
+| 7 | `Read text from file` | `%Repo%\sql\conciliar.sql` · Single text value · UTF-8 | `SqlTexto` | |
+| 8 | `Replace text` | Text to find: `--[^\r\n]*` · Replace with: vacío · Use regular expressions for find and replace: activado (Jet no acepta comentarios) | | |
+| 9 | `Replace text` ×2 | `{TOL_COP}` por `%TolCop%` y `{TOL_USD_PCT}` por `%TolUsdPct%` | | |
+| 10 | `Open SQL connection` | Connection string: `Provider=Microsoft.ACE.OLEDB.16.0;Data Source=%RaizDemo%\trabajo\;Extended Properties="text;HDR=Yes;FMT=Delimited"` (OLE DB, 64 bits) | `SQLConnection` | error al bloque de Main |
+| 11 | `Execute SQL statement` | Get connection by: SQL connection variable · SQL statement: `%SqlTexto%` · Timeout: 30 | `QueryResult` (DataTable) → `Conciliacion` | |
+| 11b | `Read text from file` + `Replace text` (los mismos pasos 7 y 8) + `Execute SQL statement` | `%Repo%\sql\sin_trm.sql` con la misma conexión · Timeout: 30 | `QueryResult` → `SinTrm` (DataTable con las columnas de `trabajo\rechazos.csv`) | |
+| 11c | `For each` `Fila` en `SinTrm` | `Write text to file` (Append, UTF-8) en `trabajo\rechazos.csv` la fila `banco;archivo;linea;fecha;monto;moneda;referencia;motivo` · `Increase variable` `FilasRechazadas` · `Decrease variable` `FilasAceptadas`. Si hubo alguna, se anota en `Avisos` «Pagos en USD sin TRM vigente (sin_trm): N.» (así sale en el resumen de muestra). Se rechaza solo esa fila: la corrida sigue (`docs/reglas.md` §3) | | |
+| 12 | `Close SQL connection` | `SQLConnection` | | |
+| 13 | `For each` `Fila` en `Conciliacion` | cuenta por estado con `If` + `Increase variable` (`Exactas`, `Parciales`, `Sobrepagos`, `SinReferencia`, `Duplicados`) | | |
+
+La cadena de conexión y los dos SQL son los mismos que corre `herramientas/probar_sql.ps1` desde PowerShell de 64 bits con `System.Data.OleDb`. La referencia oficial dice que `Open SQL connection` solo acepta controladores de 64 bits.
+
+`conciliar.sql` deja por fuera los pagos en USD sin TRM vigente y `sin_trm.sql` devuelve exactamente esos: entre los dos cubren cada fila de `trabajo\movimientos.csv` una sola vez. Antes de este cambio, una sola de esas filas hacía fallar la consulta y la corrida entera quedaba `FALLO`.
+
+---
+
+## 5. Subflujo `Publicar`
+
+| # | Acción | Parámetros | Produce | Si falla |
+|---|---|---|---|---|
+| 1 | `Write to CSV file` | Variable to write to: `Conciliacion` · File path: `salida\conciliacion_<fecha>.csv` · Encoding: UTF-8 · Include column names: activado · If file exists: Overwrite · Separator: Semicolon | | error al bloque de Main |
+| 1b | `Copy file(s)` | `trabajo\rechazos.csv` → `salida\rechazos_<fecha>.csv` (If file exists: Overwrite) | | error al bloque de Main |
+| 2 | `Copy file(s)` | `%Repo%\plantillas\plantilla_conciliacion.xlsx` → `salida\` · If file exists: Overwrite | | |
+| 3 | `Launch Excel` | Launch Excel: and open the following document · Document path: la copia · Make instance visible: desactivado · Nest under a new Excel process: activado | `ExcelInstance` | `On error`: se anota en `Avisos` «Excel no abrió» y se sigue: el CSV ya quedó escrito |
+| 4 | `Set active Excel worksheet` + `Write to Excel worksheet` | Hoja `Resumen`: Value to write: cada valor · Write mode: On specified cell · Column: B · Row: 5 a 20 (mapa abajo) | | |
+| 5 | `Set variable` + `Find or replace in data table` | `ConciliacionExcel` = `Conciliacion`; en la columna `monto_original` se cambia `,` por `.` (solo para el Excel: el CSV del paso 1 ya quedó escrito con coma) | `ConciliacionExcel` | **sin comprobar**: los nombres exactos de los parámetros de `Find or replace in data table` |
+| 5b | `Set active Excel worksheet` + `Write to Excel worksheet` | Hoja `Detalle`: Value to write: `ConciliacionExcel` (la DataTable llena hacia la derecha y hacia abajo) · Column: A · Row: 2 | | |
+| 6 | `Read from CSV file` + `Set active Excel worksheet` + `Write to Excel worksheet` | Hoja `Rechazos`: la tabla de `trabajo\rechazos.csv` desde A2 | | |
+| 7 | `Close Excel` | Before closing Excel: Save document as · Document format: Excel Workbook (.xlsx) · Document path: `salida\conciliacion_<fecha>.xlsx` | | |
+| 8 | `Read text from file` | `%Repo%\plantillas\resumen.html` | `Html` | |
+| 9 | `Replace text` ×20 | cada marcador `{{FECHA_CORTE}}`, `{{ID_CORRIDA}}`, `{{EXACTAS}}`, … por su variable | | |
+| 10 | `Write text to file` | `salida\resumen_<fecha>.html` · Overwrite · UTF-8 | | |
+| 11 | `For each` archivo leído | `Move file(s)` a `procesados\` (If file exists: Overwrite) y `Write text to file` (Append) `huella;archivo;id_corrida;fecha_proceso` en `control\procesados.csv` | | |
+
+**Mapa de la hoja Resumen (columna B).** 5 fecha de corte · 6 corrida · 7 inicio · 8 fin · 9 archivos leídos · 10 repetidos · 11 en cuarentena · 12 filas leídas · 13 aceptadas · 14 rechazadas · 15 EXACTA · 16 PARCIAL · 17 SOBREPAGO · 18 SIN_REFERENCIA · 19 DUPLICADO · 20 origen de la TRM.
+
+La hoja `Detalle` tiene la columna de texto preformateada (`@`) para que Excel no cambie referencias ni fechas; los montos en pesos tienen formato de miles y `monto_original` (columna J) formato de miles con 2 decimales. Lo arma `herramientas/crear_plantilla.ps1`.
+
+Por qué el paso 5: Excel solo vuelve número un texto como «1929.26» (con punto); «1929,26» lo deja como texto y entonces no le pone el punto de miles. Fuera de PAD, escribiendo por COM invisible, «1929.26» quedó como el número 1.929,26 y «1929,26» quedó como texto. Que `Write to Excel worksheet` haga lo mismo está **sin comprobar** (fase B); si deja la columna como texto, solo se pierde el punto de miles (el verificador compara los montos como números). Si en cambio la leyera con la configuración regional de Windows, donde el punto es de miles, «1929.26» quedaría 192.926, cien veces más: el verificador lo marcaría como diferencia en `monto_original`.
+
+---
+
+## Variables que pasan de un subflujo a otro
+
+| Variable | La pone | La usan |
+|---|---|---|
+| `RaizDemo`, `Repo`, `FechaCorte`, `UrlTrm`, `ReintentosTrm`, `TolCop`, `TolUsdPct`, `BuildPad` | Main | todos |
+| `IdCorrida`, `Inicio` | Main | Publicar, bitácora |
+| `ArchivosALeer`, `HuellasALeer` | Preparar | Leer_y_validar, Publicar |
+| `ArchivosLeidos`, `ArchivosRepetidos`, `ArchivosCuarentena`, `FilasLeidas`, `FilasAceptadas`, `FilasRechazadas` | Preparar y Leer_y_validar | Publicar, bitácora |
+| `TrmOrigen`, `Conciliacion`, `Exactas`, `Parciales`, `Sobrepagos`, `SinReferencia`, `Duplicados` | Conciliar | Publicar, bitácora |
+| `Avisos`, `EstadoCorrida`, `MensajeError` | todos | Main |
+
+## Lo que falta comprobar en la fase B
+
+- Que el texto copiado de cada subflujo se pueda volver a pegar con sus `On error`.
+- Los nombres exactos de los parámetros de `Display message`.
+- Que `trabajo\movimientos.csv` escrito por `Write text to file` (Encoding UTF-8) lo lea bien el SQL. Fuera de PAD se probó con UTF-8 con BOM; dentro de PAD, **sin comprobar**.
+- Que el `On block error` con «Handle flow terminating errors» atrape un error que sale de un subflujo.
+- Que `Execute SQL statement` corra `sql/sin_trm.sql` (con `NOT EXISTS`) igual que fuera de PAD, y que la columna `monto_original` del Excel quede como número (paso 5 de Publicar).

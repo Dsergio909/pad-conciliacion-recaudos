@@ -1,0 +1,401 @@
+﻿factura;cliente;nit_ficticio;fecha_emision;fecha_vencimiento;saldo;origen
+FAC-000001;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;11/10/2026;10/11/2026;1924000;FICTICIO
+FAC-000002;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;20/11/2026;20/12/2026;7831200;FICTICIO
+FAC-000003;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;02/11/2026;02/12/2026;5550600;FICTICIO
+FAC-000004;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;21/11/2026;21/12/2026;2096800;FICTICIO
+FAC-000005;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;21/11/2026;21/12/2026;2728100;FICTICIO
+FAC-000006;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;01/10/2026;31/10/2026;1541100;FICTICIO
+FAC-000007;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;26/11/2026;26/12/2026;1112500;FICTICIO
+FAC-000008;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;23/11/2026;23/12/2026;4698400;FICTICIO
+FAC-000009;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;23/10/2026;22/11/2026;488000;FICTICIO
+FAC-000010;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;02/11/2026;02/12/2026;6389300;FICTICIO
+FAC-000011;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;13/11/2026;13/12/2026;4130200;FICTICIO
+FAC-000012;Tornillería El Clavo Dormido Tunja (ficticia);NIT-FICT-0029;21/10/2026;20/11/2026;1740800;FICTICIO
+FAC-000013;Tornillería La Brocha Seca Duitama (ficticia);NIT-FICT-0032;30/10/2026;29/11/2026;7642300;FICTICIO
+FAC-000014;Tornillería Tubo y Codo Zipaquirá (ficticia);NIT-FICT-0040;21/11/2026;21/12/2026;2387800;FICTICIO
+FAC-000015;Ferreléctricos El Clavo Dormido Zipaquirá (ficticia);NIT-FICT-0010;07/11/2026;07/12/2026;6960600;FICTICIO
+FAC-000016;Ferretería Tubo y Codo Facatativá (ficticia);NIT-FICT-0014;28/10/2026;27/11/2026;8320200;FICTICIO
+FAC-000017;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;30/10/2026;29/11/2026;7990900;FICTICIO
+FAC-000018;Ferreléctricos La Llave Inglesa Roja Zipaquirá (ficticia);NIT-FICT-0015;13/11/2026;13/12/2026;1061000;FICTICIO
+FAC-000019;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;26/10/2026;25/11/2026;597600;FICTICIO
+FAC-000020;Ferretería El Serrucho Alegre Duitama (ficticia);NIT-FICT-0013;11/11/2026;11/12/2026;2422300;FICTICIO
+FAC-000021;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;11/11/2026;11/12/2026;7290300;FICTICIO
+FAC-000022;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;23/11/2026;23/12/2026;781600;FICTICIO
+FAC-000023;Tornillería El Clavo Dormido Tunja (ficticia);NIT-FICT-0029;25/11/2026;25/12/2026;8549700;FICTICIO
+FAC-000024;Ferretería El Serrucho Alegre Duitama (ficticia);NIT-FICT-0013;31/10/2026;30/11/2026;418300;FICTICIO
+FAC-000025;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;11/11/2026;11/12/2026;7095900;FICTICIO
+FAC-000026;Ferretería Tubo y Codo Facatativá (ficticia);NIT-FICT-0014;20/11/2026;20/12/2026;6924400;FICTICIO
+FAC-000027;Tornillería El Candado Verde Sogamoso (ficticia);NIT-FICT-0058;09/10/2026;08/11/2026;2252200;FICTICIO
+FAC-000028;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;24/11/2026;24/12/2026;2588000;FICTICIO
+FAC-000029;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;18/10/2026;17/11/2026;5725200;FICTICIO
+FAC-000030;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;27/10/2026;26/11/2026;1180900;FICTICIO
+FAC-000031;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;20/10/2026;19/11/2026;2603600;FICTICIO
+FAC-000032;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;12/10/2026;11/11/2026;3603000;FICTICIO
+FAC-000033;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;01/11/2026;01/12/2026;5599100;FICTICIO
+FAC-000034;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;30/10/2026;29/11/2026;2469400;FICTICIO
+FAC-000035;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;03/11/2026;03/12/2026;6468300;FICTICIO
+FAC-000036;Tornillería El Clavo Dormido Tunja (ficticia);NIT-FICT-0029;08/10/2026;07/11/2026;7060700;FICTICIO
+FAC-000037;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;03/11/2026;03/12/2026;3739100;FICTICIO
+FAC-000038;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0053;07/10/2026;06/11/2026;2959200;FICTICIO
+FAC-000039;Ferreléctricos La Llave Inglesa Roja Zipaquirá (ficticia);NIT-FICT-0015;01/10/2026;31/10/2026;1370500;FICTICIO
+FAC-000040;Depósito Tubo y Codo Sogamoso (ficticia);NIT-FICT-0057;30/10/2026;29/11/2026;8613000;FICTICIO
+FAC-000041;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;27/10/2026;26/11/2026;7294200;FICTICIO
+FAC-000042;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;23/11/2026;23/12/2026;8937000;FICTICIO
+FAC-000043;Tornillería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0012;02/10/2026;01/11/2026;4763000;FICTICIO
+FAC-000044;Depósito La Bisagra Azul Duitama (ficticia);NIT-FICT-0055;11/10/2026;10/11/2026;4759800;FICTICIO
+FAC-000045;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;13/11/2026;13/12/2026;7651600;FICTICIO
+FAC-000046;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;04/11/2026;04/12/2026;2988200;FICTICIO
+FAC-000047;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;09/11/2026;09/12/2026;3826200;FICTICIO
+FAC-000048;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;18/11/2026;18/12/2026;7595400;FICTICIO
+FAC-000049;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;14/10/2026;13/11/2026;7618900;FICTICIO
+FAC-000050;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;06/11/2026;06/12/2026;3664000;FICTICIO
+FAC-000051;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;05/11/2026;05/12/2026;1888200;FICTICIO
+FAC-000052;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;20/11/2026;20/12/2026;3606500;FICTICIO
+FAC-000053;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;28/10/2026;27/11/2026;2394900;FICTICIO
+FAC-000054;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;13/11/2026;13/12/2026;942000;FICTICIO
+FAC-000055;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;23/10/2026;22/11/2026;2581300;FICTICIO
+FAC-000056;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;10/11/2026;10/12/2026;1543500;FICTICIO
+FAC-000057;Materiales La Brocha Seca Facatativá (ficticia);NIT-FICT-0033;21/10/2026;20/11/2026;3777800;FICTICIO
+FAC-000058;Tornillería Martillo Quieto Sogamoso (ficticia);NIT-FICT-0038;23/11/2026;23/12/2026;987700;FICTICIO
+FAC-000059;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;21/10/2026;20/11/2026;2265300;FICTICIO
+FAC-000060;Ferreléctricos La Bisagra Azul Duitama (ficticia);NIT-FICT-0017;17/10/2026;16/11/2026;974100;FICTICIO
+FAC-000061;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;27/10/2026;26/11/2026;3519100;FICTICIO
+FAC-000062;Ferretería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0027;01/10/2026;31/10/2026;901100;FICTICIO
+FAC-000063;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;16/10/2026;15/11/2026;451100;FICTICIO
+FAC-000064;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;08/10/2026;07/11/2026;1380300;FICTICIO
+FAC-000065;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;05/11/2026;05/12/2026;7706000;FICTICIO
+FAC-000066;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;24/11/2026;24/12/2026;4741500;FICTICIO
+FAC-000067;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;19/11/2026;19/12/2026;6127400;FICTICIO
+FAC-000068;Ferreléctricos El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0039;10/11/2026;10/12/2026;8731500;FICTICIO
+FAC-000069;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;09/11/2026;09/12/2026;648200;FICTICIO
+FAC-000070;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;26/10/2026;25/11/2026;4292700;FICTICIO
+FAC-000071;Ferreléctricos El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0039;14/10/2026;13/11/2026;7936400;FICTICIO
+FAC-000072;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;28/10/2026;27/11/2026;1715500;FICTICIO
+FAC-000073;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;24/10/2026;23/11/2026;6720100;FICTICIO
+FAC-000074;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;17/10/2026;16/11/2026;5249300;FICTICIO
+FAC-000075;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;22/11/2026;22/12/2026;4820300;FICTICIO
+FAC-000076;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;17/11/2026;17/12/2026;5874400;FICTICIO
+FAC-000077;Depósito Tubo y Codo Sogamoso (ficticia);NIT-FICT-0057;02/10/2026;01/11/2026;3838700;FICTICIO
+FAC-000078;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;22/10/2026;21/11/2026;3945200;FICTICIO
+FAC-000079;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;19/11/2026;19/12/2026;1753200;FICTICIO
+FAC-000080;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;19/11/2026;19/12/2026;5610900;FICTICIO
+FAC-000081;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;07/11/2026;07/12/2026;415600;FICTICIO
+FAC-000082;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;22/10/2026;21/11/2026;2737900;FICTICIO
+FAC-000083;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;04/10/2026;03/11/2026;1625800;FICTICIO
+FAC-000084;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;09/11/2026;09/12/2026;1758000;FICTICIO
+FAC-000085;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;03/10/2026;02/11/2026;1797300;FICTICIO
+FAC-000086;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;23/10/2026;22/11/2026;7974300;FICTICIO
+FAC-000087;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;11/11/2026;11/12/2026;4111500;FICTICIO
+FAC-000088;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;28/10/2026;27/11/2026;7727600;FICTICIO
+FAC-000089;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;23/10/2026;22/11/2026;5593300;FICTICIO
+FAC-000090;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;25/10/2026;24/11/2026;3286600;FICTICIO
+FAC-000091;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;27/10/2026;26/11/2026;8834700;FICTICIO
+FAC-000092;Ferreléctricos La Llave Inglesa Roja Zipaquirá (ficticia);NIT-FICT-0015;19/11/2026;19/12/2026;1791100;FICTICIO
+FAC-000093;Tornillería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0012;04/11/2026;04/12/2026;522400;FICTICIO
+FAC-000094;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;15/11/2026;15/12/2026;7245300;FICTICIO
+FAC-000095;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;05/11/2026;05/12/2026;5351700;FICTICIO
+FAC-000096;Depósito Tubo y Codo Sogamoso (ficticia);NIT-FICT-0057;17/10/2026;16/11/2026;2085700;FICTICIO
+FAC-000097;Ferreléctricos La Llave Inglesa Roja Zipaquirá (ficticia);NIT-FICT-0015;02/10/2026;01/11/2026;367500;FICTICIO
+FAC-000098;Ferreléctricos La Escuadra Chueca Zipaquirá (ficticia);NIT-FICT-0018;04/11/2026;04/12/2026;6426200;FICTICIO
+FAC-000099;Ferretería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0027;17/10/2026;16/11/2026;4275400;FICTICIO
+FAC-000100;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;10/11/2026;10/12/2026;7931000;FICTICIO
+FAC-000101;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;23/11/2026;23/12/2026;2500100;FICTICIO
+FAC-000102;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;03/10/2026;02/11/2026;8672400;FICTICIO
+FAC-000103;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;22/11/2026;22/12/2026;6887700;FICTICIO
+FAC-000104;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0053;17/10/2026;16/11/2026;4615700;FICTICIO
+FAC-000105;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;03/11/2026;03/12/2026;4311500;FICTICIO
+FAC-000106;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;12/11/2026;12/12/2026;299500;FICTICIO
+FAC-000107;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;16/10/2026;15/11/2026;6317500;FICTICIO
+FAC-000108;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;15/10/2026;14/11/2026;6816500;FICTICIO
+FAC-000109;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;10/10/2026;09/11/2026;5380700;FICTICIO
+FAC-000110;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;24/10/2026;23/11/2026;3197500;FICTICIO
+FAC-000111;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;23/11/2026;23/12/2026;3764400;FICTICIO
+FAC-000112;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;25/11/2026;25/12/2026;2784200;FICTICIO
+FAC-000113;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0024;23/10/2026;22/11/2026;6169700;FICTICIO
+FAC-000114;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;30/10/2026;29/11/2026;7343100;FICTICIO
+FAC-000115;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;31/10/2026;30/11/2026;8976400;FICTICIO
+FAC-000116;Tornillería Martillo Quieto Sogamoso (ficticia);NIT-FICT-0038;20/10/2026;19/11/2026;2612800;FICTICIO
+FAC-000117;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;10/11/2026;10/12/2026;5531000;FICTICIO
+FAC-000118;Ferreléctricos El Clavo Dormido Zipaquirá (ficticia);NIT-FICT-0010;01/11/2026;01/12/2026;219600;FICTICIO
+FAC-000119;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;22/11/2026;22/12/2026;7008000;FICTICIO
+FAC-000120;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;27/10/2026;26/11/2026;641600;FICTICIO
+FAC-000121;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;12/10/2026;11/11/2026;1253700;FICTICIO
+FAC-000122;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;24/10/2026;23/11/2026;7316000;FICTICIO
+FAC-000123;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;17/10/2026;16/11/2026;1958200;FICTICIO
+FAC-000124;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;17/11/2026;17/12/2026;1470500;FICTICIO
+FAC-000125;Tornillería El Candado Verde Sogamoso (ficticia);NIT-FICT-0058;02/10/2026;01/11/2026;7141500;FICTICIO
+FAC-000126;Ferretería Tubo y Codo Facatativá (ficticia);NIT-FICT-0014;24/11/2026;24/12/2026;7783400;FICTICIO
+FAC-000127;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;06/11/2026;06/12/2026;735100;FICTICIO
+FAC-000128;Depósito La Bisagra Azul Facatativá (ficticia);NIT-FICT-0026;25/10/2026;24/11/2026;7214500;FICTICIO
+FAC-000129;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;21/11/2026;21/12/2026;8591600;FICTICIO
+FAC-000130;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;11/10/2026;10/11/2026;6818400;FICTICIO
+FAC-000131;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;06/10/2026;05/11/2026;2009800;FICTICIO
+FAC-000132;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;25/10/2026;24/11/2026;4522600;FICTICIO
+FAC-000133;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;17/10/2026;16/11/2026;4218700;FICTICIO
+FAC-000134;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;17/11/2026;17/12/2026;7918900;FICTICIO
+FAC-000135;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;20/11/2026;20/12/2026;2637400;FICTICIO
+FAC-000136;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;27/11/2026;27/12/2026;3989200;FICTICIO
+FAC-000137;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;04/11/2026;04/12/2026;3893100;FICTICIO
+FAC-000138;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;09/10/2026;08/11/2026;5243600;FICTICIO
+FAC-000139;Ferretería El Serrucho Alegre Duitama (ficticia);NIT-FICT-0013;17/11/2026;17/12/2026;8405100;FICTICIO
+FAC-000140;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;24/11/2026;24/12/2026;8092300;FICTICIO
+FAC-000141;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;31/10/2026;30/11/2026;5689700;FICTICIO
+FAC-000142;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;21/11/2026;21/12/2026;7193400;FICTICIO
+FAC-000143;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;16/11/2026;16/12/2026;6915800;FICTICIO
+FAC-000144;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;12/10/2026;11/11/2026;4274400;FICTICIO
+FAC-000145;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;10/10/2026;09/11/2026;2298700;FICTICIO
+FAC-000146;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;26/11/2026;26/12/2026;1679500;FICTICIO
+FAC-000147;Materiales La Brocha Seca Facatativá (ficticia);NIT-FICT-0033;12/11/2026;12/12/2026;8583200;FICTICIO
+FAC-000148;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;01/10/2026;31/10/2026;5059300;FICTICIO
+FAC-000149;Materiales El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0005;24/10/2026;23/11/2026;4116800;FICTICIO
+FAC-000150;Ferretería Tubo y Codo Facatativá (ficticia);NIT-FICT-0014;04/11/2026;04/12/2026;2171400;FICTICIO
+FAC-000151;Ferreléctricos El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0039;09/11/2026;09/12/2026;3402600;FICTICIO
+FAC-000152;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;07/10/2026;06/11/2026;4426700;FICTICIO
+FAC-000153;Tornillería La Brocha Seca Duitama (ficticia);NIT-FICT-0032;07/10/2026;06/11/2026;1108500;FICTICIO
+FAC-000154;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;17/10/2026;16/11/2026;8236500;FICTICIO
+FAC-000155;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;11/11/2026;11/12/2026;1690700;FICTICIO
+FAC-000156;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;31/10/2026;30/11/2026;6687200;FICTICIO
+FAC-000157;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;05/11/2026;05/12/2026;6951900;FICTICIO
+FAC-000158;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;23/11/2026;23/12/2026;4851200;FICTICIO
+FAC-000159;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;22/11/2026;22/12/2026;6126000;FICTICIO
+FAC-000160;Materiales El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0059;07/11/2026;07/12/2026;4673500;FICTICIO
+FAC-000161;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;05/10/2026;04/11/2026;1301600;FICTICIO
+FAC-000162;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;01/11/2026;01/12/2026;4239700;FICTICIO
+FAC-000163;Ferreléctricos La Bisagra Azul Duitama (ficticia);NIT-FICT-0017;18/11/2026;18/12/2026;8828300;FICTICIO
+FAC-000164;Ferreléctricos La Llave Inglesa Roja Zipaquirá (ficticia);NIT-FICT-0015;11/10/2026;10/11/2026;4409800;FICTICIO
+FAC-000165;Tornillería La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0028;02/11/2026;02/12/2026;7510600;FICTICIO
+FAC-000166;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;21/10/2026;20/11/2026;8762000;FICTICIO
+FAC-000167;Depósito La Bisagra Azul Duitama (ficticia);NIT-FICT-0055;01/11/2026;01/12/2026;5433100;FICTICIO
+FAC-000168;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;12/10/2026;11/11/2026;2725300;FICTICIO
+FAC-000169;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;30/10/2026;29/11/2026;3035800;FICTICIO
+FAC-000170;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;14/11/2026;14/12/2026;4718400;FICTICIO
+FAC-000171;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;20/11/2026;20/12/2026;4738800;FICTICIO
+FAC-000172;Ferretería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0027;23/11/2026;23/12/2026;7881400;FICTICIO
+FAC-000173;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;14/10/2026;13/11/2026;2173400;FICTICIO
+FAC-000174;Tornillería El Clavo Dormido Tunja (ficticia);NIT-FICT-0029;17/11/2026;17/12/2026;7576100;FICTICIO
+FAC-000175;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;17/11/2026;17/12/2026;1822200;FICTICIO
+FAC-000176;Tornillería La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0028;18/10/2026;17/11/2026;4461900;FICTICIO
+FAC-000177;Materiales La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0054;08/10/2026;07/11/2026;4344700;FICTICIO
+FAC-000178;Ferreléctricos La Escuadra Chueca Zipaquirá (ficticia);NIT-FICT-0018;23/11/2026;23/12/2026;5975400;FICTICIO
+FAC-000179;Ferreléctricos La Bisagra Azul Duitama (ficticia);NIT-FICT-0017;10/10/2026;09/11/2026;7294900;FICTICIO
+FAC-000180;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;18/10/2026;17/11/2026;3220900;FICTICIO
+FAC-000181;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;10/10/2026;09/11/2026;7507000;FICTICIO
+FAC-000182;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;08/10/2026;07/11/2026;3661500;FICTICIO
+FAC-000183;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;06/11/2026;06/12/2026;6153900;FICTICIO
+FAC-000184;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;26/10/2026;25/11/2026;5385600;FICTICIO
+FAC-000185;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;05/11/2026;05/12/2026;4464400;FICTICIO
+FAC-000186;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;27/10/2026;26/11/2026;4564900;FICTICIO
+FAC-000187;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;13/11/2026;13/12/2026;6633900;FICTICIO
+FAC-000188;Materiales El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0059;13/11/2026;13/12/2026;8446600;FICTICIO
+FAC-000189;Materiales La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0054;12/11/2026;12/12/2026;7311900;FICTICIO
+FAC-000190;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;14/10/2026;13/11/2026;5713100;FICTICIO
+FAC-000191;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;11/11/2026;11/12/2026;4481200;FICTICIO
+FAC-000192;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;26/10/2026;25/11/2026;2417100;FICTICIO
+FAC-000193;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;18/10/2026;17/11/2026;7475800;FICTICIO
+FAC-000194;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;17/10/2026;16/11/2026;1861700;FICTICIO
+FAC-000195;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;07/11/2026;07/12/2026;8595800;FICTICIO
+FAC-000196;Tornillería Tubo y Codo Zipaquirá (ficticia);NIT-FICT-0040;27/10/2026;26/11/2026;6388200;FICTICIO
+FAC-000197;Depósito La Bisagra Azul Duitama (ficticia);NIT-FICT-0055;26/11/2026;26/12/2026;6479600;FICTICIO
+FAC-000198;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;01/10/2026;31/10/2026;641400;FICTICIO
+FAC-000199;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;15/10/2026;14/11/2026;8489700;FICTICIO
+FAC-000200;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;12/11/2026;12/12/2026;3671100;FICTICIO
+FAC-000201;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;02/10/2026;01/11/2026;2892300;FICTICIO
+FAC-000202;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;30/10/2026;29/11/2026;6899400;FICTICIO
+FAC-000203;Ferreléctricos La Escuadra Chueca Zipaquirá (ficticia);NIT-FICT-0018;09/11/2026;09/12/2026;8409700;FICTICIO
+FAC-000204;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0024;06/10/2026;05/11/2026;7434500;FICTICIO
+FAC-000205;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;13/10/2026;12/11/2026;7214200;FICTICIO
+FAC-000206;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;01/10/2026;31/10/2026;1402900;FICTICIO
+FAC-000207;Ferreléctricos El Clavo Dormido Zipaquirá (ficticia);NIT-FICT-0010;22/10/2026;21/11/2026;3025700;FICTICIO
+FAC-000208;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;14/10/2026;13/11/2026;8094000;FICTICIO
+FAC-000209;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;11/10/2026;10/11/2026;4205900;FICTICIO
+FAC-000210;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;06/11/2026;06/12/2026;5616200;FICTICIO
+FAC-000211;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;03/11/2026;03/12/2026;7870900;FICTICIO
+FAC-000212;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;09/10/2026;08/11/2026;1566300;FICTICIO
+FAC-000213;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;18/10/2026;17/11/2026;5648900;FICTICIO
+FAC-000214;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;12/10/2026;11/11/2026;7362000;FICTICIO
+FAC-000215;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;02/11/2026;02/12/2026;3182400;FICTICIO
+FAC-000216;Materiales El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0059;31/10/2026;30/11/2026;8773000;FICTICIO
+FAC-000217;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;22/10/2026;21/11/2026;4653000;FICTICIO
+FAC-000218;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;21/10/2026;20/11/2026;8100900;FICTICIO
+FAC-000219;Materiales La Llave Inglesa Roja Facatativá (ficticia);NIT-FICT-0031;17/10/2026;16/11/2026;6550400;FICTICIO
+FAC-000220;Depósito Tubo y Codo Sogamoso (ficticia);NIT-FICT-0057;21/10/2026;20/11/2026;3428100;FICTICIO
+FAC-000221;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;11/11/2026;11/12/2026;6572500;FICTICIO
+FAC-000222;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;02/10/2026;01/11/2026;6450300;FICTICIO
+FAC-000223;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;24/10/2026;23/11/2026;3477200;FICTICIO
+FAC-000224;Materiales La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0054;18/11/2026;18/12/2026;6259400;FICTICIO
+FAC-000225;Ferretería El Serrucho Alegre Duitama (ficticia);NIT-FICT-0013;24/10/2026;23/11/2026;3736500;FICTICIO
+FAC-000226;Materiales La Brocha Seca Facatativá (ficticia);NIT-FICT-0033;23/11/2026;23/12/2026;5391900;FICTICIO
+FAC-000227;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;14/10/2026;13/11/2026;7775000;FICTICIO
+FAC-000228;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;22/11/2026;22/12/2026;5535200;FICTICIO
+FAC-000229;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;05/10/2026;04/11/2026;8610100;FICTICIO
+FAC-000230;Ferretería La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0043;02/11/2026;02/12/2026;7126500;FICTICIO
+FAC-000231;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;24/11/2026;24/12/2026;4063800;FICTICIO
+FAC-000232;Materiales La Llave Inglesa Roja Facatativá (ficticia);NIT-FICT-0031;09/11/2026;09/12/2026;1339000;FICTICIO
+FAC-000233;Depósito La Bisagra Azul Duitama (ficticia);NIT-FICT-0055;02/11/2026;02/12/2026;6997700;FICTICIO
+FAC-000234;Ferreléctricos El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0039;21/10/2026;20/11/2026;6562400;FICTICIO
+FAC-000235;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;12/11/2026;12/12/2026;4601300;FICTICIO
+FAC-000236;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0024;12/10/2026;11/11/2026;1173200;FICTICIO
+FAC-000237;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;25/11/2026;25/12/2026;2435200;FICTICIO
+FAC-000238;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;17/10/2026;16/11/2026;7070500;FICTICIO
+FAC-000239;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;25/11/2026;25/12/2026;5167800;FICTICIO
+FAC-000240;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;07/10/2026;06/11/2026;8136900;FICTICIO
+FAC-000241;Ferretería Tubo y Codo Facatativá (ficticia);NIT-FICT-0014;02/10/2026;01/11/2026;6229200;FICTICIO
+FAC-000242;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;14/10/2026;13/11/2026;5772800;FICTICIO
+FAC-000243;Materiales La Brocha Seca Facatativá (ficticia);NIT-FICT-0033;24/11/2026;24/12/2026;7051900;FICTICIO
+FAC-000244;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;02/11/2026;02/12/2026;2919200;FICTICIO
+FAC-000245;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;25/11/2026;25/12/2026;3697800;FICTICIO
+FAC-000246;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;25/11/2026;25/12/2026;6553900;FICTICIO
+FAC-000247;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;05/11/2026;05/12/2026;4419800;FICTICIO
+FAC-000248;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0024;11/11/2026;11/12/2026;5288000;FICTICIO
+FAC-000249;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;09/11/2026;09/12/2026;7216000;FICTICIO
+FAC-000250;Ferretería El Serrucho Alegre Duitama (ficticia);NIT-FICT-0013;10/10/2026;09/11/2026;8103000;FICTICIO
+FAC-000251;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;15/11/2026;15/12/2026;2156800;FICTICIO
+FAC-000252;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;10/10/2026;09/11/2026;1870400;FICTICIO
+FAC-000253;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;22/11/2026;22/12/2026;8761100;FICTICIO
+FAC-000254;Materiales La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0037;04/10/2026;03/11/2026;8887800;FICTICIO
+FAC-000255;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;03/10/2026;02/11/2026;3824800;FICTICIO
+FAC-000256;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;20/10/2026;19/11/2026;2496000;FICTICIO
+FAC-000257;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;18/10/2026;17/11/2026;7232000;FICTICIO
+FAC-000258;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;23/10/2026;22/11/2026;1827500;FICTICIO
+FAC-000259;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;11/10/2026;10/11/2026;2595400;FICTICIO
+FAC-000260;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;04/10/2026;03/11/2026;2583100;FICTICIO
+FAC-000261;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;10/10/2026;09/11/2026;5575200;FICTICIO
+FAC-000262;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;09/11/2026;09/12/2026;6569100;FICTICIO
+FAC-000263;Materiales El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0059;04/11/2026;04/12/2026;530200;FICTICIO
+FAC-000264;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;15/10/2026;14/11/2026;6894600;FICTICIO
+FAC-000265;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0024;26/11/2026;26/12/2026;7263800;FICTICIO
+FAC-000266;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;30/10/2026;29/11/2026;5481900;FICTICIO
+FAC-000267;Ferreléctricos El Clavo Dormido Zipaquirá (ficticia);NIT-FICT-0010;27/11/2026;27/12/2026;4403300;FICTICIO
+FAC-000268;Ferreléctricos El Clavo Dormido Zipaquirá (ficticia);NIT-FICT-0010;15/11/2026;15/12/2026;6811500;FICTICIO
+FAC-000269;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;31/10/2026;30/11/2026;249100;FICTICIO
+FAC-000270;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;07/10/2026;06/11/2026;4777100;FICTICIO
+FAC-000271;Tornillería Martillo Quieto Sogamoso (ficticia);NIT-FICT-0038;24/11/2026;24/12/2026;3521500;FICTICIO
+FAC-000272;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;18/11/2026;18/12/2026;518100;FICTICIO
+FAC-000273;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;02/11/2026;02/12/2026;2657700;FICTICIO
+FAC-000274;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;22/11/2026;22/12/2026;1330300;FICTICIO
+FAC-000275;Tornillería La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0028;12/11/2026;12/12/2026;5827100;FICTICIO
+FAC-000276;Ferretería El Serrucho Alegre Duitama (ficticia);NIT-FICT-0013;23/11/2026;23/12/2026;2386900;FICTICIO
+FAC-000277;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;15/10/2026;14/11/2026;8822000;FICTICIO
+FAC-000278;Tornillería La Brocha Seca Duitama (ficticia);NIT-FICT-0032;14/10/2026;13/11/2026;5030400;FICTICIO
+FAC-000279;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;04/11/2026;04/12/2026;5680800;FICTICIO
+FAC-000280;Tornillería Martillo Quieto Tunja (ficticia);NIT-FICT-0047;28/10/2026;27/11/2026;6171200;FICTICIO
+FAC-000281;Depósito La Bisagra Azul Duitama (ficticia);NIT-FICT-0055;24/10/2026;23/11/2026;2891700;FICTICIO
+FAC-000282;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;10/11/2026;10/12/2026;5923400;FICTICIO
+FAC-000283;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;05/11/2026;05/12/2026;8100900;FICTICIO
+FAC-000284;Materiales La Llave Inglesa Roja Facatativá (ficticia);NIT-FICT-0031;06/10/2026;05/11/2026;2916300;FICTICIO
+FAC-000285;Depósito El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0048;13/10/2026;12/11/2026;1668500;FICTICIO
+FAC-000286;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;06/10/2026;05/11/2026;4789100;FICTICIO
+FAC-000287;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;13/11/2026;13/12/2026;8305100;FICTICIO
+FAC-000288;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;11/10/2026;10/11/2026;1659200;FICTICIO
+FAC-000289;Tornillería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0012;14/10/2026;13/11/2026;8553000;FICTICIO
+FAC-000290;Tornillería La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0028;13/10/2026;12/11/2026;5758500;FICTICIO
+FAC-000291;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;05/11/2026;05/12/2026;2048900;FICTICIO
+FAC-000292;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;27/11/2026;27/12/2026;8463500;FICTICIO
+FAC-000293;Materiales Tubo y Codo Tunja (ficticia);NIT-FICT-0051;18/10/2026;17/11/2026;3913200;FICTICIO
+FAC-000294;Depósito El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0048;24/10/2026;23/11/2026;5370600;FICTICIO
+FAC-000295;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;31/10/2026;30/11/2026;6979000;FICTICIO
+FAC-000296;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;26/11/2026;26/12/2026;3729300;FICTICIO
+FAC-000297;Materiales La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0054;23/10/2026;22/11/2026;6548500;FICTICIO
+FAC-000298;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;07/10/2026;06/11/2026;2037300;FICTICIO
+FAC-000299;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;15/10/2026;14/11/2026;4855400;FICTICIO
+FAC-000300;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;25/10/2026;24/11/2026;8126200;FICTICIO
+FAC-000301;Tornillería Tubo y Codo Tunja (ficticia);NIT-FICT-0041;07/11/2026;07/12/2026;782200;FICTICIO
+FAC-000302;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;14/11/2026;14/12/2026;8932100;FICTICIO
+FAC-000303;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;21/10/2026;20/11/2026;3490400;FICTICIO
+FAC-000304;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;06/10/2026;05/11/2026;6192200;FICTICIO
+FAC-000305;Tornillería La Brocha Seca Zipaquirá (ficticia);NIT-FICT-0030;23/10/2026;22/11/2026;7307800;FICTICIO
+FAC-000306;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0053;20/11/2026;20/12/2026;7036400;FICTICIO
+FAC-000307;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0053;03/11/2026;03/12/2026;1438500;FICTICIO
+FAC-000308;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0053;18/10/2026;17/11/2026;4039600;FICTICIO
+FAC-000309;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;06/10/2026;05/11/2026;7885900;FICTICIO
+FAC-000310;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;05/10/2026;04/11/2026;7065800;FICTICIO
+FAC-000311;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;29/10/2026;28/11/2026;7547400;FICTICIO
+FAC-000312;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0007;25/10/2026;24/11/2026;8610200;FICTICIO
+FAC-000313;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;06/11/2026;06/12/2026;6139500;FICTICIO
+FAC-000314;Tornillería Tubo y Codo Zipaquirá (ficticia);NIT-FICT-0040;31/10/2026;30/11/2026;7238100;FICTICIO
+FAC-000315;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;10/10/2026;09/11/2026;4323500;FICTICIO
+FAC-000316;Tornillería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0009;02/10/2026;01/11/2026;1528200;FICTICIO
+FAC-000317;Depósito La Bisagra Azul Facatativá (ficticia);NIT-FICT-0026;06/10/2026;05/11/2026;2354300;FICTICIO
+FAC-000318;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;25/11/2026;25/12/2026;3491600;FICTICIO
+FAC-000319;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;03/10/2026;02/11/2026;1082200;FICTICIO
+FAC-000320;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;08/11/2026;08/12/2026;6976400;FICTICIO
+FAC-000321;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;16/11/2026;16/12/2026;4539700;FICTICIO
+FAC-000322;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;10/10/2026;09/11/2026;4174300;FICTICIO
+FAC-000323;Materiales La Llave Inglesa Roja Facatativá (ficticia);NIT-FICT-0031;16/10/2026;15/11/2026;4373800;FICTICIO
+FAC-000324;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;27/11/2026;27/12/2026;6292900;FICTICIO
+FAC-000325;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;16/10/2026;15/11/2026;5393300;FICTICIO
+FAC-000326;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;02/11/2026;02/12/2026;4247500;FICTICIO
+FAC-000327;Ferretería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0027;03/10/2026;02/11/2026;6558800;FICTICIO
+FAC-000328;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;08/11/2026;08/12/2026;2565400;FICTICIO
+FAC-000329;Tornillería El Clavo Dormido Tunja (ficticia);NIT-FICT-0029;13/10/2026;12/11/2026;1640500;FICTICIO
+FAC-000330;Tornillería Martillo Quieto Sogamoso (ficticia);NIT-FICT-0038;31/10/2026;30/11/2026;7890400;FICTICIO
+FAC-000331;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;31/10/2026;30/11/2026;7095600;FICTICIO
+FAC-000332;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;01/11/2026;01/12/2026;3014700;FICTICIO
+FAC-000333;Ferretería El Candado Verde Sogamoso (ficticia);NIT-FICT-0025;16/11/2026;16/12/2026;596100;FICTICIO
+FAC-000334;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;30/10/2026;29/11/2026;1988700;FICTICIO
+FAC-000335;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;16/10/2026;15/11/2026;6983400;FICTICIO
+FAC-000336;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0021;18/10/2026;17/11/2026;5808500;FICTICIO
+FAC-000337;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;17/11/2026;17/12/2026;7756600;FICTICIO
+FAC-000338;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;23/10/2026;22/11/2026;8043300;FICTICIO
+FAC-000339;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;03/11/2026;03/12/2026;2330500;FICTICIO
+FAC-000340;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;08/10/2026;07/11/2026;7526000;FICTICIO
+FAC-000341;Tornillería Tubo y Codo Facatativá (ficticia);NIT-FICT-0024;21/11/2026;21/12/2026;2991600;FICTICIO
+FAC-000342;Tornillería Martillo Quieto Sogamoso (ficticia);NIT-FICT-0038;05/10/2026;04/11/2026;7420000;FICTICIO
+FAC-000343;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;30/10/2026;29/11/2026;5463600;FICTICIO
+FAC-000344;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;08/10/2026;07/11/2026;1534800;FICTICIO
+FAC-000345;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;27/10/2026;26/11/2026;5404800;FICTICIO
+FAC-000346;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;16/10/2026;15/11/2026;2727400;FICTICIO
+FAC-000347;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;17/10/2026;16/11/2026;2365000;FICTICIO
+FAC-000348;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;18/10/2026;17/11/2026;5055200;FICTICIO
+FAC-000349;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;17/10/2026;16/11/2026;2347100;FICTICIO
+FAC-000350;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;03/10/2026;02/11/2026;3014600;FICTICIO
+FAC-000351;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;23/11/2026;23/12/2026;8419100;FICTICIO
+FAC-000352;Materiales El Clavo Dormido Sogamoso (ficticia);NIT-FICT-0052;15/11/2026;15/12/2026;7520700;FICTICIO
+FAC-000353;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;27/11/2026;27/12/2026;6014100;FICTICIO
+FAC-000354;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;12/11/2026;12/12/2026;616200;FICTICIO
+FAC-000355;Ferreléctricos El Taladro Paciente Facatativá (ficticia);NIT-FICT-0023;26/11/2026;26/12/2026;6270700;FICTICIO
+FAC-000356;Materiales La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0054;02/11/2026;02/12/2026;8413800;FICTICIO
+FAC-000357;Ferreléctricos El Nivel Torcido Zipaquirá (ficticia);NIT-FICT-0060;03/10/2026;02/11/2026;2640400;FICTICIO
+FAC-000358;Ferreléctricos Martillo Quieto Zipaquirá (ficticia);NIT-FICT-0042;11/11/2026;11/12/2026;6460500;FICTICIO
+FAC-000359;Materiales El Taladro Paciente Facatativá (ficticia);NIT-FICT-0004;19/10/2026;18/11/2026;1343900;FICTICIO
+FAC-000360;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;11/11/2026;11/12/2026;1008600;FICTICIO
+FAC-000361;Ferreléctricos La Escuadra Chueca Zipaquirá (ficticia);NIT-FICT-0018;14/10/2026;13/11/2026;245700;FICTICIO
+FAC-000362;Ferretería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0019;09/11/2026;09/12/2026;8621800;FICTICIO
+FAC-000363;Depósito El Candado Verde Facatativá (ficticia);NIT-FICT-0003;31/10/2026;30/11/2026;3549200;FICTICIO
+FAC-000364;Materiales El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0005;26/11/2026;26/12/2026;7313400;FICTICIO
+FAC-000365;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;05/11/2026;05/12/2026;8482100;FICTICIO
+FAC-000366;Tornillería El Taladro Paciente Zipaquirá (ficticia);NIT-FICT-0034;07/11/2026;07/12/2026;7230700;FICTICIO
+FAC-000367;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;01/11/2026;01/12/2026;847600;FICTICIO
+FAC-000368;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;23/10/2026;22/11/2026;3142300;FICTICIO
+FAC-000369;Depósito La Llave Inglesa Roja Duitama (ficticia);NIT-FICT-0035;26/10/2026;25/11/2026;6232000;FICTICIO
+FAC-000370;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;16/10/2026;15/11/2026;562100;FICTICIO
+FAC-000371;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;27/10/2026;26/11/2026;5207200;FICTICIO
+FAC-000372;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;06/10/2026;05/11/2026;5932000;FICTICIO
+FAC-000373;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;09/11/2026;09/12/2026;2489200;FICTICIO
+FAC-000374;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;16/10/2026;15/11/2026;2307300;FICTICIO
+FAC-000375;Ferretería La Bisagra Azul Sogamoso (ficticia);NIT-FICT-0036;13/10/2026;12/11/2026;6767100;FICTICIO
+FAC-000376;Depósito La Escuadra Chueca Tunja (ficticia);NIT-FICT-0049;22/10/2026;21/11/2026;5390600;FICTICIO
+FAC-000377;Ferreléctricos La Escuadra Chueca Zipaquirá (ficticia);NIT-FICT-0018;11/11/2026;11/12/2026;8742700;FICTICIO
+FAC-000378;Ferreléctricos Martillo Quieto Duitama (ficticia);NIT-FICT-0011;30/10/2026;29/11/2026;1361300;FICTICIO
+FAC-000379;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;23/10/2026;22/11/2026;1124000;FICTICIO
+FAC-000380;Depósito El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0048;18/11/2026;18/12/2026;1857700;FICTICIO
+FAC-000381;Materiales La Escuadra Chueca Facatativá (ficticia);NIT-FICT-0037;25/11/2026;25/12/2026;6924000;FICTICIO
+FAC-000382;Ferretería La Bisagra Azul Zipaquirá (ficticia);NIT-FICT-0050;16/10/2026;15/11/2026;6367500;FICTICIO
+FAC-000383;Materiales El Candado Verde Zipaquirá (ficticia);NIT-FICT-0056;14/11/2026;14/12/2026;2102700;FICTICIO
+FAC-000384;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;21/11/2026;21/12/2026;4375600;FICTICIO
+FAC-000385;Tornillería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0012;01/11/2026;01/12/2026;7360400;FICTICIO
+FAC-000386;Ferretería La Llave Inglesa Roja Tunja (ficticia);NIT-FICT-0008;09/10/2026;08/11/2026;169700;FICTICIO
+FAC-000387;Ferretería El Candado Verde Tunja (ficticia);NIT-FICT-0053;25/10/2026;24/11/2026;1324200;FICTICIO
+FAC-000388;Tornillería El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0045;01/11/2026;01/12/2026;8397900;FICTICIO
+FAC-000389;Ferretería El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0027;12/11/2026;12/12/2026;7578500;FICTICIO
+FAC-000390;Tornillería El Taladro Paciente Facatativá (ficticia);NIT-FICT-0022;02/11/2026;02/12/2026;4815600;FICTICIO
+FAC-000391;Materiales La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0006;17/11/2026;17/12/2026;7899700;FICTICIO
+FAC-000392;Materiales La Brocha Seca Tunja (ficticia);NIT-FICT-0002;11/11/2026;11/12/2026;3456800;FICTICIO
+FAC-000393;Depósito La Brocha Seca Facatativá (ficticia);NIT-FICT-0016;08/10/2026;07/11/2026;5094500;FICTICIO
+FAC-000394;Depósito Tubo y Codo Sogamoso (ficticia);NIT-FICT-0057;16/10/2026;15/11/2026;4131100;FICTICIO
+FAC-000395;Ferreléctricos El Serrucho Alegre Zipaquirá (ficticia);NIT-FICT-0039;13/11/2026;13/12/2026;7703000;FICTICIO
+FAC-000396;Ferreléctricos La Escuadra Chueca Sogamoso (ficticia);NIT-FICT-0044;06/11/2026;06/12/2026;2504500;FICTICIO
+FAC-000397;Materiales La Escuadra Chueca Tunja (ficticia);NIT-FICT-0020;17/11/2026;17/12/2026;7113200;FICTICIO
+FAC-000398;Ferretería Martillo Quieto Facatativá (ficticia);NIT-FICT-0001;02/10/2026;01/11/2026;4639800;FICTICIO
+FAC-000399;Materiales El Serrucho Alegre Facatativá (ficticia);NIT-FICT-0059;17/11/2026;17/12/2026;2450500;FICTICIO
+FAC-000400;Ferretería La Brocha Seca Duitama (ficticia);NIT-FICT-0046;30/10/2026;29/11/2026;7882000;FICTICIO

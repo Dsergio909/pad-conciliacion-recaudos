@@ -1,0 +1,16 @@
+# Pruebas de Python que no necesitan Windows ni Power Automate (generador, oráculo, verificador, fallas, privacidad).
+# El SQL (proveedor ACE de Office) y el flujo de PAD solo corren en Windows: ver README.
+name: pruebas
+on:
+  push:
+  pull_request:
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: unittest
+        run: python -m unittest discover -s pruebas -t . -v

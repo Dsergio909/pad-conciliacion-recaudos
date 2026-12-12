@@ -1,0 +1,17 @@
+﻿n;tipo;caso;descripcion;archivo;id_transaccion;escenario;resultado_esperado
+1;falla;movimiento_duplicado;El banco manda dos veces el mismo movimiento (mismo id).;BANCO_DOS_FICTICIO_20261130.csv;D26-000034;limpio;estado:DUPLICADO
+2;falla;monto_punto_miles;Banco Dos usa punto decimal, pero esta fila trae punto de miles.;BANCO_DOS_FICTICIO_20261130.csv;D26-000023;limpio;estado:EXACTA
+3;falla;fecha_31_02;Fecha 31/02/2026, que no existe.;BANCO_UNO_FICTICIO_20261201.csv;U26-000068;limpio;rechazo:fecha_invalida
+4;falla;referencia_espacios_minuscula;Referencia con espacios o en minúscula.;BANCO_DOS_FICTICIO_20261201.csv;D26-000048;limpio;estado:EXACTA
+5;falla;pago_parcial;Paga menos que el saldo de la factura.;BANCO_DOS_FICTICIO_20261130.csv;D26-000038;limpio;estado:PARCIAL
+6;falla;sobrepago;Paga más que el saldo de la factura.;BANCO_DOS_FICTICIO_20261130.csv;D26-000013;limpio;estado:SOBREPAGO
+7;falla;pago_usd;Pago en USD: se pasa a pesos con la TRM de su fecha.;BANCO_DOS_FICTICIO_20261130.csv;D26-000037;limpio;estado:EXACTA
+8;falla;archivo_vacio;Extracto de 0 bytes.;BANCO_DOS_FICTICIO_20261203_02.csv;;limpio;cuarentena:archivo_vacio
+9;falla;columnas_cambiadas;Banco Tres manda IMPORTE antes que FECHA.;BANCO_TRES_FICTICIO_20261202_02.csv;;limpio;cuarentena:encabezados_distintos
+10;falla;archivo_ansi;Banco Tres viene en Windows-1252 con tildes: la descripción debe llegar igual.;BANCO_TRES_FICTICIO_20261130.csv;T26-000014;limpio;descripcion:Consignación en sucursal
+11;falla;archivo_repetido;El banco reenvía el extracto del 1-dic (misma huella SHA-256).;BANCO_UNO_FICTICIO_20261201reenvio.csv;;limpio;repetido
+12;falla;archivo_bloqueado;Otro programa tiene abierto el extracto mientras corre el flujo.;BANCO_DOS_FICTICIO_20261204.csv;;fallas;cuarentena:archivo_bloqueado
+13;falla;usd_sin_trm;Pago en USD del 25-nov, fecha que no cubre ningún registro de la TRM: se rechaza solo esa fila y la corrida sigue.;BANCO_DOS_FICTICIO_20261130.csv;D26-900001;limpio;rechazo:sin_trm
+14;control;trm_fin_de_semana;Pago en USD del lunes 30-nov: usa la TRM vigente del 28 al 30-nov.;BANCO_UNO_FICTICIO_20261130.csv;U26-000039;limpio;trm:3498,46
+15;control;pago_en_dos_partes;Dos pagos que juntos cubren la factura.;BANCO_DOS_FICTICIO_20261130.csv;D26-000002;limpio;estado:EXACTA
+16;control;referencia_inexistente;La referencia no existe en la cartera.;BANCO_DOS_FICTICIO_20261130.csv;D26-000030;limpio;estado:SIN_REFERENCIA

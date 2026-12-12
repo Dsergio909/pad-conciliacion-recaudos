@@ -1,0 +1,15 @@
+# Configuración de PAD_Conciliacion_Recaudos (clave=valor, una por línea).
+# Copia este archivo a config.txt (preparar_demo.ps1 lo hace solo si no existe)
+# y cambia {REPO} por la carpeta donde clonaste el repo. config.txt no va a git.
+repo={REPO}
+raiz_demo={REPO}\demo
+# Fecha de corte del caso: da nombre a las salidas (conciliacion_20261204.csv).
+fecha_corte=20261204
+# TRM: API SODA de datos.gov.co, conjunto 32sa-8pi3 (Superintendencia Financiera, CC BY-SA 4.0).
+url_trm=https://www.datos.gov.co/resource/32sa-8pi3.json?$where=vigenciadesde%20between%20%272026-11-26T00:00:00%27%20and%20%272026-12-04T00:00:00%27&$order=vigenciadesde%20ASC
+reintentos_trm=3
+# Tolerancias (ver docs/reglas.md): pesos fijos por factura + porcentaje sobre lo pagado en USD.
+tolerancia_cop=100
+tolerancia_usd_pct=1
+# Build de Power Automate for desktop (Ayuda > Acerca de). La escribe quien instala.
+build_pad=sin_comprobar

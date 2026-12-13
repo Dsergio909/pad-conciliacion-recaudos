@@ -13,6 +13,8 @@ Qué revisa en cada .txt:
   - Textos: cada barra invertida va escapada y los % de las expresiones cierran.
   - Sin rutas absolutas ni datos personales.
   - Lo que entra a un script de PowerShell viene de una variable …Ps (con la comilla simple duplicada).
+  - Trampas de la configuración regional y de PAD que ya saltaron en una corrida real (12-dic-2026):
+      * IsBlank / IsNotBlank no se usan: la línea vacía del final de cada extracto pasó el filtro.
 
 No sabe si PAD acepta el texto: eso solo se sabe pegándolo (flujo/GUIA_PEGAR.md). Solo usa la biblioteca estándar.
 
@@ -214,6 +216,9 @@ def usar(expr: str, donde: str, est: Estado) -> None:
     plano, cadenas, errs = quitar_cadenas(expr)
     for e in errs:
         est.errores.append(f"{donde}: {e}")
+    if re.search(r"\bIs(Not)?Blank\s*\(", plano):
+        est.errores.append(f"{donde}: no se usa IsBlank ni IsNotBlank (en la corrida del 12-dic-2026 la línea vacía "
+                           "del final pasó el filtro): Trim text y después IsEmpty / IsNotEmpty")
     nombres = identificadores(plano, est.modulos)
     for tipo, contenido in cadenas:
         errs, expresiones = revisar_cadena(tipo, contenido)

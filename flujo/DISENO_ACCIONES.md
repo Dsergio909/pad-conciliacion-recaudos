@@ -115,7 +115,7 @@ Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimie
 | 4.2 | Solo Banco Tres: `Run PowerShell script` | Las dos rutas entran con la `'` duplicada (`RutaPs`, `DestinoPs`), como en Preparar 6.1. Si el archivo ya viene en UTF-8 (BOM, o tildes que son UTF-8 válido), sale con error; si no, lo pasa de Windows-1252 a UTF-8 en `trabajo\`: `$b=[IO.File]::ReadAllBytes('%Archivo.FullName%'); $u8=$false; if ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) { $u8=$true } elseif ($b | Where-Object { $_ -gt 127 }) { try { [void](New-Object Text.UTF8Encoding $false, $true).GetString($b); $u8=$true } catch {} }; if ($u8) { throw 'UTF-8' }; $t=[Text.Encoding]::GetEncoding(1252).GetString($b); [IO.File]::WriteAllText('%RaizDemo%\trabajo\%Archivo.Name%',$t,(New-Object Text.UTF8Encoding $true))`. Desde ahí se lee la copia | `PowershellOutput`, `ScriptError` | `ScriptError` no vacío → `codificacion_invalida` |
 | 4.3 | `Read text from file` | El archivo (o la copia) · Store content as: Single text value · Encoding: UTF-8 | `FileContents` → `Texto` | error de lectura → `archivo_bloqueado` |
 | 4.4 | `If` | `Texto` Contains el carácter de reemplazo U+FFFD → `codificacion_invalida` | | |
-| 4.5 | `Split text` | `Texto` · Custom delimiter: `\r?\n` · Is regular expression: activado (Banco Dos llega solo con LF) · luego se quitan las líneas en blanco (`For each` + `Is not blank`) | `TextList` → `Lineas` | |
+| 4.5 | `Replace text` + `Split text` + `For each` | Se quitan los saltos de línea del final (`[\r\n]+$` por nada, regex) y `Texto` se parte con Custom delimiter `\r?\n` · Is regular expression: activado (un extracto puede llegar solo con LF). Una línea cuenta si, después de `Trim text`, `Is not empty`. No se usa `Is not blank`: en la corrida del 12-dic-2026 dejó pasar la línea vacía que queda después del último salto de línea, y cada archivo sumó una `fila_mal_formada` de más (554 filas leídas en vez de 539) | `TextList` → `Lineas` | |
 | 4.6 | `If` | `Lineas.Count` < 2 → `archivo_vacio` | | |
 | 4.7 | `If` | `Trim text` de `Lineas[0]` (y sin BOM: `Replace text` de U+FEFF por nada) `Not equal to` `Encabezado` → `encabezados_distintos` | | |
 | 4.8 | (archivo malo) | `Replace text` del nombre con la regex `PatronFormula` por `'` (`docs/reglas.md` §5: un `=SUMA(1).csv` llega aquí con `banco_desconocido`) · `Write text to file` (Append) en `salida\cuarentena_<fecha>.csv` la fila `archivo;motivo` con ese nombre · `Move file(s)` a `cuarentena\` (If file exists: Overwrite) · anota el motivo en `Avisos` · `Increase variable` `ArchivosCuarentena` · `Next loop` | | |
@@ -219,6 +219,12 @@ Al escribir `flujo/robin/` con las firmas reales de la build 11.2611.215.0 cambi
 - Las rutas que entran a PowerShell duplican la comilla simple, y los textos del resumen HTML se escapan.
 - Los textos de los extractos que empiezan como una fórmula salen con `'` adelante (`docs/reglas.md` §5): en la conciliación lo hace el SQL y en los rechazos, Leer_y_validar (paso k).
 - Los nombres de archivo que salen en `cuarentena_<fecha>.csv` (Preparar 6.1, Leer_y_validar 4.8) y la columna `error` de la bitácora (Main 7b) pasan por la misma regla. `PatronFormula` se puso en Main porque la usan tres subflujos.
+
+## Cambios tras la primera corrida real (12-dic-2026)
+
+La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de Colombia) terminó en `FALLO` con 12 diferencias. Las causas y su prueba están en el informe de diagnóstico de esa corrida; aquí queda lo que cambió en el texto:
+
+- Leer_y_validar 4.5: las líneas en blanco se quitan con `Trim text` + `Is not empty`, después de borrar los saltos del final. Con `Is not blank` la línea vacía del final de cada extracto llegaba como fila: 15 archivos, 15 `fila_mal_formada` de más.
 
 ## Lo que falta comprobar en la fase B
 

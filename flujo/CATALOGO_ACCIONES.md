@@ -76,7 +76,8 @@ Estado: **comprobado** si lo dice la sonda o la DLL; **sin comprobar** si se ded
 | Asignar | `SET Var TO valor` | sonda | comprobado |
 | Condición | `IF (a) = (b) THEN` … `ELSE IF … THEN` … `ELSE` … `END` | sonda (IF), impresor (ELSE) | comprobado |
 | Condición con acción | `IF (File.IfFile.Exists File: x) THEN` | impresor | comprobado |
-| Funciones en condiciones | `StartsWith(texto, buscado, IgnorarMayúsculas)`, `Contains(...)`, `IsEmpty(x)`, `IsNotEmpty(x)`, `IsNotBlank(x)` | impresor y Robin.Core | comprobado |
+| Funciones en condiciones | `StartsWith(texto, buscado, IgnorarMayúsculas)`, `Contains(...)`, `IsEmpty(x)`, `IsNotEmpty(x)` | impresor y Robin.Core | comprobado; `IsEmpty` y `IsNotEmpty` con el texto vacío, también en la corrida del 12-dic-2026 |
+| Funciones que no se usan | `IsBlank(x)`, `IsNotBlank(x)`: PAD las acepta, pero en la corrida del 12-dic-2026 `IsNotBlank` dejó pasar la línea vacía del final de cada extracto. `validar_robin.py` las rechaza | corrida real | prohibidas |
 | Operadores | `= <> < <= > >=` | impresor | comprobado |
 | Recorrer lista | `LOOP FOREACH x IN lista` … `END` | sonda | comprobado |
 | Bucle con contador | `LOOP i FROM a TO b STEP c` … `END` | impresor | comprobado |

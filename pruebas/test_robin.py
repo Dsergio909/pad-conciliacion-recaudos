@@ -28,6 +28,9 @@ MUTACIONES = {
     "fin de línea LF": ("Main.txt", "\r\n", "\n", "no son CRLF"),
     "PowerShell sin escapar": ("Preparar.txt", "-LiteralPath \\'%RutaPs%\\'", "-LiteralPath \\'%Archivo.FullName%\\'",
                                "sin escapar"),
+    # Trampas que saltaron en la corrida real del 12-dic-2026 (el texto mutado es el que había entonces).
+    "IsNotBlank deja pasar la línea vacía": ("Leer_y_validar.txt", "IF IsNotEmpty(LineaSinEspacios) THEN",
+                                            "IF IsNotBlank(LineaCruda) THEN", "IsNotBlank"),
 }
 
 

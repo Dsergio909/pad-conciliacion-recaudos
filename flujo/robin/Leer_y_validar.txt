@@ -61,11 +61,15 @@ END
         END
     END
     IF IsEmpty(Motivo) THEN
-        # Se parte en líneas con \r?\n porque Banco Dos llega solo con LF. Las líneas en blanco no cuentan.
+        # Se parte en líneas con \r?\n (un extracto puede llegar solo con LF). Antes se quitan los saltos del final.
+        # Una línea en blanco (vacía o solo espacios) no cuenta: se mira con Trim + IsNotEmpty. IsNotBlank dejó pasar
+        # la línea vacía del final en la corrida del 12-dic-2026: una fila_mal_formada de más en cada archivo.
+        Text.Replace.ReplaceTextWithRegex Text: Texto TextToFind: $'''[\\r\\n]+$''' IgnoreCase: False ReplaceWith: $'''''' ActivateEscapeSequences: False Result=> Texto
         Text.SplitText.SplitWithDelimiter Text: Texto CustomDelimiter: $'''\\r?\\n''' IsRegEx: True Result=> LineasCrudas
         Variables.CreateNewList List=> Lineas
         LOOP FOREACH LineaCruda IN LineasCrudas
-            IF IsNotBlank(LineaCruda) THEN
+            Text.Trim Text: LineaCruda TrimOption: Text.TrimOption.Both TrimmedText=> LineaSinEspacios
+            IF IsNotEmpty(LineaSinEspacios) THEN
                 Variables.AddItemToList Item: LineaCruda List: Lineas
             END
         END

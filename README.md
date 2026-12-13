@@ -91,7 +91,7 @@ Build de Power Automate con que se probó: pendiente (se anota cuando el flujo c
 
 ## Lo que todavía no
 
-- Los subflujos ya están escritos como texto para pegar en Power Automate ([flujo/robin/](flujo/robin/)), pero solo están validados de forma estática con `herramientas/validar_robin.py`: falta pegarlos y correrlos en PAD ([flujo/GUIA_PEGAR.md](flujo/GUIA_PEGAR.md)). Por ahora están probados, cada uno por su lado, el SQL, el verificador, las plantillas y el lanzador.
+- Los subflujos están escritos como texto para pegar en Power Automate ([flujo/robin/](flujo/robin/)). PAD los aceptó al pegarlos, y la primera corrida real (12-dic-2026, escenario `limpio`) terminó en `FALLO`: contó la línea vacía del final de cada extracto como una fila y no pudo leer las fechas de la TRM, lo más probable porque `Convert JSON to custom object` las pasaba por la configuración regional. Las dos cosas están corregidas en el texto y `herramientas/validar_robin.py` ahora las rechaza, pero la corrida que lo confirme todavía no se ha hecho. Por ahora están probados, cada uno por su lado, el SQL, el verificador, las plantillas y el lanzador.
 - Corre en un solo PC, con alguien presente, a mano o con el lanzador. Power Automate en la nube exige una cuenta de trabajo o de estudio desde julio de 2025, así que no hay disparadores en la nube, aprobaciones, Copilot, historial central ni ejecución desatendida. Cómo sería en la nube está en [docs/equivalente_nube.md](docs/equivalente_nube.md), sin comprobar.
 - No manda correo: el aviso es el resumen HTML.
 - La letra del resumen es Segoe UI; la que define la guía de estilo (Source Sans 3) todavía no está en el repo.

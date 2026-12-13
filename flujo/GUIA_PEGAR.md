@@ -25,7 +25,7 @@ Sirve para saber si Power Automate acepta texto escrito fuera de él. Trae 10 ac
    - `Vacío: []`.
 5. Haz clic en el lienzo de `Main`, Ctrl+A y Ctrl+C, pega eso en un archivo nuevo del Bloc de notas y guárdalo como `copiado_prueba.txt`. Con ese archivo se compara lo pegado contra lo que Power Automate guardó.
 
-La prueba mínima se pegó y corrió el 12-dic-2026 con el resultado esperado, y la copia de vuelta fue idéntica (30 líneas, 0 diferencias).
+La prueba mínima se pegó y corrió el 12-dic-2026 con el resultado esperado, y la copia de vuelta fue idéntica (30 líneas, 0 diferencias). Después cambió una línea (la 17: el formato de fecha va como `dd\\/MM\\/yyyy`, ver `DISENO_ACCIONES.md`); esa versión no se ha pegado.
 
 Si algo de esto falla, para aquí: lo que falle dice qué hay que corregir en los demás archivos.
 

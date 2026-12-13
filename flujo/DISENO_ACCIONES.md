@@ -231,7 +231,8 @@ La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de C
 ## Lo que falta comprobar en la fase B
 
 - Que PAD acepte el texto de `flujo/robin/` pegado (empezar por `prueba_minima.txt`, ver `GUIA_PEGAR.md`), y que el texto que devuelve al copiar sea el mismo.
-- Que `trabajo\movimientos.csv` escrito por `Write text to file` (Encoding UTF-8) lo lea bien el SQL. Fuera de PAD se probó con UTF-8 con BOM; dentro de PAD, **sin comprobar**.
+- Que `trabajo\movimientos.csv` escrito por `Write text to file` (Encoding UTF-8) lo lea bien el SQL. Fuera de PAD se probó con UTF-8 con BOM, y en la corrida del 12-dic-2026 PAD lo escribió con BOM (`EF BB BF`); que el SQL lo lea dentro de PAD sigue **sin comprobar** (esa corrida falló antes del SQL).
+- Que la respuesta de la TRM leída con regex y los formatos de fecha con `\/` y `\:` den dentro de PAD lo mismo que dan en .NET fuera de PAD (comprobado fuera de PAD con la respuesta real de la API y el caché).
 - Que el `On block error` con «Handle flow terminating errors» atrape un error que sale de un subflujo.
 - Que `Execute SQL statement` corra `sql/sin_trm.sql` (con `NOT EXISTS`) igual que fuera de PAD, y que la columna `monto_original` del Excel quede como número (paso 5 de Publicar).
 - Que el `Replace text` con regex de Leer_y_validar (paso k) ponga el `'` como lo hace .NET fuera de PAD, y que `Write to Excel worksheet` lo deje como prefijo de texto. Por COM invisible, Excel guardó `'=1+1` como el texto `=1+1` con prefijo `'`, sin fórmula; `=1+1` sin apóstrofo quedó como fórmula en una celda con formato General.

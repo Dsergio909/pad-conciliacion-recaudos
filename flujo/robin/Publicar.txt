@@ -4,10 +4,10 @@ File.ReadTextFromFile.ReadText File: $'''%RaizDemo%\\trabajo\\rechazos.csv''' En
 File.WriteText File: $'''%RaizDemo%\\salida\\rechazos_%FechaCorte%.csv''' TextToWrite: TextoRechazos AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 # Textos del resumen (Excel y HTML). El estado final lo pone Main; aquí sale el que va hasta este momento.
 DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> HoraPublicacion
-Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> InicioResumen
-Text.ConvertDateTimeToText.FromCustomDateTime DateTime: HoraPublicacion CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> FinResumen
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''dd\\/MM\\/yyyy HH\\:mm\\:ss''' Result=> InicioResumen
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: HoraPublicacion CustomFormat: $'''dd\\/MM\\/yyyy HH\\:mm\\:ss''' Result=> FinResumen
 Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: FechaCorte CustomFormat: $'''yyyyMMdd''' DateTime=> FechaCorteDato
-Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaCorteDato CustomFormat: $'''dd/MM/yyyy''' Result=> FechaCorteTexto
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaCorteDato CustomFormat: $'''dd\\/MM\\/yyyy''' Result=> FechaCorteTexto
 IF IsNotEmpty(Avisos) THEN
     SET EstadoResumen TO $'''OK_CON_AVISOS'''
     Text.Trim Text: Avisos TrimOption: Text.TrimOption.Both TrimmedText=> AvisosResumen
@@ -95,7 +95,7 @@ Text.Replace.ReplaceText Text: Html TextToFind: $'''{{AVISOS}}''' IgnoreCase: Fa
 Text.Replace.ReplaceText Text: Html TextToFind: $'''{{BUILD_PAD}}''' IgnoreCase: False ReplaceWith: HtmlBuildPad ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Html
 File.WriteText File: $'''%RaizDemo%\\salida\\resumen_%FechaCorte%.html''' TextToWrite: Html AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 # Los archivos leídos pasan a procesados\ y su huella queda anotada para la próxima corrida.
-Text.ConvertDateTimeToText.FromCustomDateTime DateTime: HoraPublicacion CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> FechaProceso
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: HoraPublicacion CustomFormat: $'''dd\\/MM\\/yyyy HH\\:mm\\:ss''' Result=> FechaProceso
 LOOP Indice FROM 0 TO ArchivosLeidosLista.Count - 1 STEP 1
     SET Archivo TO ArchivosLeidosLista[Indice]
     SET Huella TO HuellasLeidas[Indice]

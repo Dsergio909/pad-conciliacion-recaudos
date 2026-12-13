@@ -16,7 +16,7 @@ LOOP Indice FROM 0 TO ArchivosALeer.Count - 1 STEP 1
         SET SeparadorRegex TO $''';'''
         SET Encabezado TO $'''fecha;valor;moneda;referencia;id_transaccion;descripcion;origen'''
         SET PatronFecha TO $'''^\\d{2}/\\d{2}/\\d{4}$'''
-        SET FormatoFecha TO $'''dd/MM/yyyy'''
+        SET FormatoFecha TO $'''dd\\/MM\\/yyyy'''
     ELSE IF StartsWith(Archivo.Name, $'''BANCO_DOS_''', True) THEN
         SET Banco TO $'''BANCO_DOS'''
         SET SeparadorRegex TO $''','''
@@ -129,7 +129,7 @@ END
             IF (FechaOk) = (False) THEN
                 SET Motivo TO $'''fecha_invalida'''
             ELSE
-                Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaDato CustomFormat: $'''dd/MM/yyyy''' Result=> FechaTexto
+                Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaDato CustomFormat: $'''dd\\/MM\\/yyyy''' Result=> FechaTexto
             END
         END
         # Monto: se normaliza a «entero,dd» según el banco, sin usar la configuración regional.

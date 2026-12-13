@@ -24,7 +24,7 @@ Los nombres de las acciones y de sus parámetros están en inglés, tal como sal
 
 - **Sin variables de entrada ni de salida.** Todo entra y sale por archivos. Si el flujo tuviera entradas, la consola las pediría en pantalla.
 - **Una sola ruta escrita a mano:** `RutaConfig` en Main, que apunta al `config.txt` del repo. Es la única línea que se cambia al clonar en otro PC. Todas las demás rutas salen de `config.txt`.
-- **Nada depende de la configuración regional.** Todo se lee como texto (`Read text from file`, y cada línea se parte con `Split text`), se normaliza con acciones de texto y se escribe como texto. Las fechas usan `Convert text to datetime` con formato propio (`Date is represented in custom format`). Nada pasa por `Convert JSON to custom object`, que vuelve DateTime las fechas del JSON: la respuesta de la TRM se lee como texto con regex.
+- **Nada depende de la configuración regional.** Todo se lee como texto (`Read text from file`, y cada línea se parte con `Split text`), se normaliza con acciones de texto y se escribe como texto. Las fechas usan `Convert text to datetime` con formato propio (`Date is represented in custom format`). Nada pasa por `Convert JSON to custom object`, que vuelve DateTime las fechas del JSON: la respuesta de la TRM se lee como texto con regex. En un formato de fecha propio, `/` y `:` van con `\` adelante (`dd\/MM\/yyyy HH\:mm\:ss`): sin ella, .NET los cambia por el separador de fecha u hora de la configuración regional. `herramientas/validar_robin.py` rechaza las dos trampas.
 - **Sin acciones de interfaz ni de imagen.** Solo archivos, texto, SQL, web service, Excel (instancia oculta) y PowerShell.
 - **Sin `Run Python script`.** Python solo comprueba desde afuera (`verificar.py`).
 - **Variables globales.** En PAD las variables de un subflujo se ven en todos los demás del mismo flujo; por eso los subflujos se pasan datos por variables con nombre fijo (tabla al final).
@@ -71,7 +71,7 @@ Lee la configuración, llama a los demás en orden y SIEMPRE escribe la fila de 
 | 7b | `Replace text` | `TextoError` (el mensaje de 6 o los `Avisos` sin espacios a los lados) · regex `PatronFormula` por `'`: empieza con el primer aviso, que puede ser un nombre de archivo de `entrada\` como `=SUMA(1).csv` (`docs/reglas.md` §5) | `TextoError` | |
 | 8 | `Get current date and time` | igual que 2 | `Fin` | |
 | 9 | `Subtract dates` | From date: `Fin` · Subtract date: `Inicio` · Get difference in: Seconds | `TimeDifference` → `DuracionS` | |
-| 10 | `Convert datetime to text` | `Inicio` y `Fin` con formato custom `dd/MM/yyyy HH:mm:ss` | | |
+| 10 | `Convert datetime to text` | `Inicio` y `Fin` con formato custom `dd\/MM\/yyyy HH\:mm\:ss` (la `\` hace que `/` y `:` salgan tal cual; en el texto Robin se escribe `\\/`) | | |
 | 11 | `If file exists` (Doesn't exist) | `%RaizDemo%\control\bitacora.csv` → `Write text to file` con el encabezado de `docs/reglas.md` §4 | | |
 | 12 | `Write text to file` | File path: `%RaizDemo%\control\bitacora.csv` · Text: la fila `id_corrida;inicio;fin;…;build_pad` · Append new line: activado · If file exists: Append content · Encoding: UTF-8 | | Si esto falla, la corrida no deja rastro: por eso va FUERA del `On block error` y es lo último |
 | 13 | `Display message` | Título «Conciliación de recaudos», texto con el estado y la ruta del resumen HTML, cierre automático a los 5 segundos (`Display.ShowMessageDialog.ShowMessageWithTimeout`; parámetros sacados de la DLL de PAD, ver el catálogo) | | |
@@ -124,8 +124,8 @@ Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimie
 | a | `Increase variable` | `FilasLeidas` | | |
 | b | `Split text` + `If` | la línea se parte con el separador del banco (Custom delimiter, regular expression); si no quedan 7 columnas → motivo `fila_mal_formada` | `TextList` → `Fila` | |
 | c | `Parse text` | Fecha con la regex del banco (Is regular expression: activado; First occurrence only: activado) | `Match` | sin coincidencia → `fecha_invalida` |
-| d | `Convert text to datetime` | Date is represented in custom format: activado · Custom format: `dd/MM/yyyy`, `yyyy-MM-dd` o `dd-MM-yyyy` según el banco | `TextAsDateTime` | el `On error` de la acción (Continue flow run, Go to next action) marca `fecha_invalida`: así se rechaza el 31/02 |
-| e | `Convert datetime to text` | `dd/MM/yyyy` | `FechaTexto` | |
+| d | `Convert text to datetime` | Date is represented in custom format: activado · Custom format: `dd\/MM\/yyyy`, `yyyy-MM-dd` o `dd-MM-yyyy` según el banco | `TextAsDateTime` | el `On error` de la acción (Continue flow run, Go to next action) marca `fecha_invalida`: así se rechaza el 31/02 |
+| e | `Convert datetime to text` | `dd\/MM\/yyyy` | `FechaTexto` | |
 | f | `Parse text` + `Replace text` | Monto según el banco (`docs/reglas.md` §2): Uno, si trae `.` debe cumplir `^\d{1,3}(\.\d{3})+(,\d{1,2})?$` (si no, `monto_invalido`) y luego se quitan los `.`; Dos, regla `^\d{1,3}(\.\d{3})+$`; Tres, nada. Use regular expressions for find and replace: activado | | |
 | g | `Parse text` | `^\d+(,\d{1,2})?$` sobre el monto normalizado | `Match` | sin coincidencia → `monto_invalido` |
 | h | `If` | el monto, sin la coma ni los ceros, queda vacío → `monto_cero` | | |
@@ -226,6 +226,7 @@ La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de C
 
 - Leer_y_validar 4.5: las líneas en blanco se quitan con `Trim text` + `Is not empty`, después de borrar los saltos del final. Con `Is not blank` la línea vacía del final de cada extracto llegaba como fila: 15 archivos, 15 `fila_mal_formada` de más.
 - Conciliar 3.3 a 6: la respuesta de la API se lee como texto con regex y las fechas se cortan del texto. `Convert text to datetime` (formato `yyyy-MM-ddTHH:mm:ss.fff`) fallaba en el primer registro, aunque la API manda `2026-11-26T00:00:00.000`, que ese formato lee. Lo más probable (deducido de la DLL de PAD, que usa Newtonsoft.Json sin tocar `DateParseHandling`): `Convert JSON to custom object` vuelve DateTime esas fechas y PAD las pasa a texto con la configuración regional. Prueba de que falló ahí: `trabajo\trm.csv` y `salida\cuadre_trm_<fecha>.csv` quedaron solo con el encabezado. El caché también se lee como texto.
+- Main 10, Leer_y_validar d y e, Publicar (inicio, fin, fecha de corte y fecha de proceso) y `prueba_minima.txt`: los formatos de fecha escriben `\/` y `\:`. En español de Colombia los separadores ya son `/` y `:`, así que esto no causó la falla; evita que el flujo cambie en un PC con otra configuración (por ejemplo `.` como separador de fecha).
 
 ## Lo que falta comprobar en la fase B
 

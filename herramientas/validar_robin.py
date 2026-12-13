@@ -17,6 +17,8 @@ Qué revisa en cada .txt:
       * IsBlank / IsNotBlank no se usan: la línea vacía del final de cada extracto pasó el filtro.
       * Variables.ConvertJsonToCustomObject no se usa: vuelve DateTime las fechas ISO del JSON y, al usarlas como
         texto, PAD las escribe con la configuración regional («26/11/2026 12:00:00 a. m.»).
+      * El CustomFormat de una conversión de fecha es un texto fijo (o una variable con SET de textos fijos) y
+        escribe «\\/» y «\\:»: sin la barra, .NET pone el separador de fecha u hora de la configuración regional.
 
 No sabe si PAD acepta el texto: eso solo se sabe pegándolo (flujo/GUIA_PEGAR.md). Solo usa la biblioteca estándar.
 
@@ -49,6 +51,7 @@ PROHIBIDAS = {
                                            "configuración regional (corrida del 12-dic-2026); saca los campos del "
                                            "texto con Parse text (regex)",
 }
+CONVERSIONES_FECHA = {"Text.ConvertTextToDateTime.ToDateTimeCustomFormat", "Text.ConvertDateTimeToText.FromCustomDateTime"}
 RE_ACCION = re.compile(r"^([A-Z][A-Za-z]*)\.([A-Za-z]+)(?:\.([A-Za-z0-9]+))?(?=\s|$)")
 RE_ARG = re.compile(r"(?:(?<=\s)|^)([A-Za-z_]\w*)(:|=>)\s")
 
@@ -189,6 +192,7 @@ class Estado:
     modulos: set[str]
     subflujos: set[str]
     definidas: set[str] = field(default_factory=set)
+    literales: dict[str, list[str]] = field(default_factory=dict)  # variable -> textos fijos que le pone un SET
     errores: list[str] = field(default_factory=list)
     acciones: int = 0
     revisados: set[str] = field(default_factory=set)
@@ -217,6 +221,47 @@ def revisar_bytes(ruta: Path, est: Estado) -> list[str] | None:
         if palabra.lower() in texto.lower():
             est.errores.append(f"{nombre}: contiene una palabra de LISTA_PROHIBIDA")
     return texto.replace("\r\n", "\n").split("\n")[:-1] if texto.endswith("\r\n") else texto.replace("\r\n", "\n").split("\n")
+
+
+def texto_fijo(valor: str) -> str | None:
+    """El texto real de un valor que es solo un $'''…''' sin expresiones (las \\\\ ya convertidas en \\)."""
+    m = re.fullmatch(r"\$'''(.*)'''", valor.strip(), re.S)
+    if not m or "%" in m.group(1).replace("%%", ""):
+        return None
+    return re.sub(r"\\(.)", r"\1", m.group(1)).replace("%%", "%")
+
+
+def separadores_regionales(formato: str) -> list[str]:
+    """«/» y «:» de un formato de fecha .NET que no van escapados con \\ ni entre comillas."""
+    malos, i, comilla = [], 0, None
+    while i < len(formato):
+        c = formato[i]
+        if comilla:
+            comilla = None if c == comilla else comilla
+        elif c == "\\":
+            i += 1
+        elif c in "'\"":
+            comilla = c
+        elif c in "/:":
+            malos.append(c)
+        i += 1
+    return malos
+
+
+def revisar_formato_fecha(valor: str, donde: str, est: Estado) -> None:
+    fijo = texto_fijo(valor)
+    if fijo is not None:
+        formatos = [fijo]
+    elif re.fullmatch(r"[A-Za-z_]\w*", valor.strip()) and est.literales.get(valor.strip()):
+        formatos = est.literales[valor.strip()]
+    else:
+        est.errores.append(f"{donde}: el CustomFormat debe ser un texto fijo o una variable con SET de textos fijos "
+                           f"(es «{valor[:40]}»)")
+        return
+    for f in formatos:
+        if separadores_regionales(f):
+            est.errores.append(f"{donde}: el formato de fecha «{f}» usa «/» o «:» sin escapar: .NET pone el separador "
+                               "de la configuración regional; se escribe \\\\/ y \\\\:")
 
 
 def usar(expr: str, donde: str, est: Estado) -> None:
@@ -307,6 +352,8 @@ def revisar_accion(texto: str, donde: str, est: Estado) -> None:
                 continue
             if not valor:
                 est.errores.append(f"{donde}: {param} sin valor (vacío se escribe ``)")
+            if nombre in CONVERSIONES_FECHA and param == "CustomFormat":
+                revisar_formato_fecha(valor, donde, est)
             if nombre.startswith("Scripting.RunPowershellScript") and param == "Script":
                 # Lo que entra al código de PowerShell debe venir ya escapado (comilla simple duplicada) en una
                 # variable terminada en «Ps»; si no, un nombre de archivo con ' rompe el script o lo cambia.
@@ -461,6 +508,9 @@ def procesar_simple(t: str, donde: str, est: Estado, ruta: Path) -> None:
     if m := re.fullmatch(r"SET (\w+) TO (.+)", t):
         usar(m.group(2), donde, est)
         est.definidas.add(m.group(1))
+        fijo = texto_fijo(m.group(2))
+        if fijo is not None:
+            est.literales.setdefault(m.group(1), []).append(fijo)
         return
     if m := re.fullmatch(r"CALL (\w+)", t):
         if m.group(1) not in est.subflujos:

@@ -125,8 +125,8 @@ END
 Text.Replace.ReplaceTextWithRegex Text: TextoError TextToFind: PatronFormula IgnoreCase: False ReplaceWith: $'''\'''' ActivateEscapeSequences: False Result=> TextoError
 DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> Fin
 DateTime.Subtract FromDate: Fin SubstractDate: Inicio TimeUnit: DateTime.DifferenceTimeUnit.Seconds TimeDifference=> DuracionS
-Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> InicioTexto
-Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Fin CustomFormat: $'''dd/MM/yyyy HH:mm:ss''' Result=> FinTexto
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $'''dd\\/MM\\/yyyy HH\\:mm\\:ss''' Result=> InicioTexto
+Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Fin CustomFormat: $'''dd\\/MM\\/yyyy HH\\:mm\\:ss''' Result=> FinTexto
 # La bitácora va FUERA del bloque y es lo último: así la corrida deja rastro aunque algo haya fallado.
 IF IsNotEmpty(RaizDemo) THEN
     IF (File.IfFile.DoesNotExist File: $'''%RaizDemo%\\control\\bitacora.csv''') THEN

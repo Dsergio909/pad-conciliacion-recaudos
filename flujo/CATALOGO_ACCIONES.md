@@ -101,3 +101,4 @@ Reglas que usa este proyecto aunque PAD no las exija:
 
 - Dos expresiones nunca van pegadas (`%a%%b%` se lee como un % literal): siempre hay un carácter entre ellas.
 - Ninguna ruta fija: todas salen de `config.txt` (`RaizDemo`, `Repo`).
+- En un formato de fecha propio (`CustomFormat`), `/` y `:` van con barra invertida (`$'''dd\\/MM\\/yyyy HH\\:mm\\:ss'''`): sin ella, .NET pone el separador de la configuración regional. `validar_robin.py` lo revisa, también en las variables que llegan como formato (`FormatoFecha`).

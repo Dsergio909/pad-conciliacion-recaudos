@@ -14,7 +14,7 @@ IF StartsWith(Leido, $'''Línea''', False) THEN
     CALL Sub_prueba
 END
 SET FechaOk TO True
-Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: $'''31/02/2026''' CustomFormat: $'''dd/MM/yyyy''' DateTime=> FechaMala
+Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: $'''31/02/2026''' CustomFormat: $'''dd\\/MM\\/yyyy''' DateTime=> FechaMala
 ON ERROR
     SET FechaOk TO False
 END

@@ -36,6 +36,10 @@ MUTACIONES = {
         "            SET TrmOk TO True\r\n"
         "            Variables.ConvertJsonToCustomObject Json: WebServiceResponse CustomObject=> JsonAsCustomObject\r\n",
         "ConvertJsonToCustomObject"),
+    "separador de fecha regional": ("Leer_y_validar.txt", "SET FormatoFecha TO $'''dd\\\\/MM\\\\/yyyy'''",
+                                    "SET FormatoFecha TO $'''dd/MM/yyyy'''", "separador de la configuración regional"),
+    "separador de hora regional": ("Main.txt", "HH\\\\:mm\\\\:ss''' Result=> FinTexto",
+                                   "HH:mm:ss''' Result=> FinTexto", "separador de la configuración regional"),
 }
 
 

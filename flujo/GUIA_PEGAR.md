@@ -6,6 +6,9 @@ Los archivos de `flujo/robin/` son el texto de cada subflujo. Se copian del Bloc
 
 - Abre cada `.txt` con el Bloc de notas, Ctrl+A y Ctrl+C. No lo copies desde la vista de GitHub: puede cambiar los espacios.
 - Si al pegar sale un error, no lo arregles a mano: copia el mensaje tal cual (o una captura) y pásalo.
+- Si PAD no acepta un texto al pegar, no muestra ningún error: simplemente no pega nada. Si la pestaña sigue vacía tras Ctrl+V, el texto tiene algo que PAD no entiende.
+- No puedes pegar el flujo entero, con sus bloques `FUNCTION ... END FUNCTION`, en la pestaña Main: PAD lo ignora. Crea cada subflujo y pega su texto en su propia pestaña.
+- Un nombre de acción mal escrito sí pega, pero queda como error en «Errors list» («Module ... or action ... wasn't found»).
 
 ## Paso 1. La prueba mínima (primero esto)
 
@@ -21,6 +24,8 @@ Sirve para saber si Power Automate acepta texto escrito fuera de él. Trae 10 ac
    - `Bloque: atrapado`.
    - `Vacío: []`.
 5. Haz clic en el lienzo de `Main`, Ctrl+A y Ctrl+C, pega eso en un archivo nuevo del Bloc de notas y guárdalo como `copiado_prueba.txt`. Con ese archivo se compara lo pegado contra lo que Power Automate guardó.
+
+La prueba mínima se pegó y corrió el 12-dic-2026 con el resultado esperado, y la copia de vuelta fue idéntica (30 líneas, 0 diferencias).
 
 Si algo de esto falla, para aquí: lo que falle dice qué hay que corregir en los demás archivos.
 

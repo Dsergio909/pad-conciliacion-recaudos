@@ -293,7 +293,7 @@ def revisar_accion(texto: str, donde: str, est: Estado) -> None:
                 continue
             if not valor:
                 est.errores.append(f"{donde}: {param} sin valor (vacío se escribe ``)")
-            if nombre.startswith("System.RunPowershellScript") and param == "Script":
+            if nombre.startswith("Scripting.RunPowershellScript") and param == "Script":
                 # Lo que entra al código de PowerShell debe venir ya escapado (comilla simple duplicada) en una
                 # variable terminada en «Ps»; si no, un nombre de archivo con ' rompe el script o lo cambia.
                 for expr in re.findall(r"(?<!%)%([^%]+)%(?!%)", valor):

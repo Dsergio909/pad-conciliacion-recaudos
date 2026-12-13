@@ -36,7 +36,7 @@ Estado: **comprobado** si lo dice la sonda o la DLL; **sin comprobar** si se ded
 | `File.IfFile.DoesNotExist` | File | (ninguna) | Main.txt, Preparar.txt | DLL | comprobado (DLL) |
 | `File.IfFile.Exists` | File | (ninguna) | Main.txt, prueba_minima.txt | DLL | comprobado (DLL) |
 | `File.Move` | Files, Destination, [IfFileExists] (File.IfExists.DoNothing/Overwrite) | MovedFiles=> MovedFiles | Leer_y_validar.txt, Preparar.txt, Publicar.txt | DLL | comprobado (DLL) |
-| `File.ReadFromCSVFile.ReadCSV` | CSVFile, [Encoding] (File.CSVEncoding.UTF8/Unicode/BigEndianUnicode/UTF8NoBOM/UnicodeNoBOM/SystemDefault/ASCII), [TrimFields], [FirstLineContainsColumnNames], [ColumnsSeparator] (File.CSVColumnsSeparator.SystemDefault/Comma/Semicolon/Tab) | CSVTable=> CSVTable | Conciliar.txt, Publicar.txt | DLL; prefijo de la lista deducido | sin comprobar (prefijo `File.CSVColumnsSeparator`) |
+| `File.ReadFromCSVFile.ReadCSV` | CSVFile, [Encoding] (File.CSVEncoding.UTF8/Unicode/BigEndianUnicode/UTF8NoBOM/UnicodeNoBOM/SystemDefault/ASCII), [TrimFields], [FirstLineContainsColumnNames], [ColumnsSeparator] (File.CSVColumnsSeparator.SystemDefault/Comma/Semicolon/Tab) | CSVTable=> CSVTable | Publicar.txt | DLL; prefijo de la lista deducido | sin comprobar (prefijo `File.CSVColumnsSeparator`) |
 | `File.ReadTextFromFile.ReadText` | File, [Encoding] (File.TextFileEncoding.DefaultEncoding/ANSI/Unicode/BigEndianUnicode/UTF8) | Content=> FileContents | Conciliar.txt, Leer_y_validar.txt, Main.txt, Preparar.txt, Publicar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
 | `File.ReadTextFromFile.ReadTextAsList` | File, [Encoding] (File.TextFileEncoding.DefaultEncoding/ANSI/Unicode/BigEndianUnicode/UTF8) | Contents=> FileContents | Main.txt | DLL | comprobado (DLL) |
 | `File.RenameFiles.Rename` | Files, NewName, [KeepExtension], [IfFileExists] (File.IfExists.DoNothing/Overwrite) | RenamedFiles=> RenamedFiles | Preparar.txt | DLL | comprobado (DLL) |
@@ -48,20 +48,20 @@ Estado: **comprobado** si lo dice la sonda o la DLL; **sin comprobar** si se ded
 | `Scripting.RunPowershellScript.RunScript` | [Script] | ScriptError=> ScriptError, ScriptOutput=> PowershellOutput | Leer_y_validar.txt, Preparar.txt | pegado en PAD | comprobado (nombre pegado en PAD el 12-dic-2026; la comprobación anterior «por DLL», con el módulo `System`, estaba mal); la salida `ScriptError`, sin comprobar dentro de PAD |
 | `System.GetEnvironmentVariable.GetEnvironmentVariable` | Name | Value=> EnvironmentVariableValue | prueba_minima.txt | DLL | comprobado (DLL) |
 | `Text.ChangeCase` | [Text], [NewCase] (Text.CaseOption.UpperCase/LowerCase/TitleCase/SentenceCase) | Result=> TextWithNewCase | Leer_y_validar.txt | DLL | comprobado (DLL) |
-| `Text.ConvertDateTimeToText.FromCustomDateTime` | DateTime, CustomFormat | Result=> FormattedDateTime | Conciliar.txt, Leer_y_validar.txt, Main.txt, Publicar.txt | DLL | comprobado (DLL) |
-| `Text.ConvertTextToDateTime.ToDateTimeCustomFormat` | Text, CustomFormat | DateTime=> TextAsDateTime | Conciliar.txt, Leer_y_validar.txt, Publicar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
+| `Text.ConvertDateTimeToText.FromCustomDateTime` | DateTime, CustomFormat | Result=> FormattedDateTime | Leer_y_validar.txt, Main.txt, Publicar.txt | DLL | comprobado (DLL) |
+| `Text.ConvertTextToDateTime.ToDateTimeCustomFormat` | Text, CustomFormat | DateTime=> TextAsDateTime | Leer_y_validar.txt, Publicar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
 | `Text.GetSubtext.GetSubtextFrom` | Text, CharacterPosition | Subtext=> Subtext | Leer_y_validar.txt, Main.txt | DLL | comprobado (DLL) |
 | `Text.GetSubtext.GetSubtextFromStartTo` | Text, NumberOfChars | Subtext=> Subtext | Leer_y_validar.txt, Main.txt | DLL | comprobado (DLL) |
 | `Text.Pad` | [Text], [PadPosition] (Text.PadPosition.Left/Right), [PaddingText], [TotalLength] | PaddedText=> PaddedText | Leer_y_validar.txt | DLL | comprobado (DLL) |
 | `Text.ParseText.ParseForFirstOccurrence` | Text, TextToFind, [StartingPosition], [IgnoreCase] | OccurrencePosition=> Position | Leer_y_validar.txt, Main.txt | DLL | comprobado (DLL) |
-| `Text.ParseText.RegexParseForFirstOccurrence` | Text, TextToFind, [StartingPosition], [IgnoreCase] | Match=> Match, OccurrencePosition=> Position | Leer_y_validar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
+| `Text.ParseText.RegexParseForFirstOccurrence` | Text, TextToFind, [StartingPosition], [IgnoreCase] | Match=> Match, OccurrencePosition=> Position | Conciliar.txt, Leer_y_validar.txt, prueba_minima.txt | DLL | comprobado (DLL) |
 | `Text.Replace.ReplaceText` | Text, TextToFind, [IgnoreCase], ReplaceWith, [ActivateEscapeSequences], [ComparisonType] (Text.TextComparisonType.CultureSensitive/Ordinal) | Result=> Replaced | Conciliar.txt, Leer_y_validar.txt, Preparar.txt, Publicar.txt | DLL | comprobado (DLL) |
 | `Text.Replace.ReplaceTextWithRegex` | Text, TextToFind, [IgnoreCase], ReplaceWith, [ActivateEscapeSequences] | Result=> Replaced | Conciliar.txt, Leer_y_validar.txt, Main.txt | DLL | comprobado (DLL) |
-| `Text.SplitText.SplitWithDelimiter` | Text, CustomDelimiter, [IsRegEx] | Result=> TextList | Leer_y_validar.txt | DLL | comprobado (DLL) |
+| `Text.SplitText.SplitWithDelimiter` | Text, CustomDelimiter, [IsRegEx] | Result=> TextList | Conciliar.txt, Leer_y_validar.txt | DLL | comprobado (DLL) |
 | `Text.ToNumber` | Text | Number=> TextAsNumber | Conciliar.txt | DLL | comprobado (DLL) |
 | `Text.Trim` | [Text], [TrimOption] (Text.TrimOption.FromStart/ToEnd/Both) | TrimmedText=> TrimmedText | Leer_y_validar.txt, Main.txt, Preparar.txt, Publicar.txt | DLL | comprobado (DLL) |
 | `Variables.AddItemToList` | Item, List | (ninguna) | Leer_y_validar.txt, Preparar.txt | DLL | comprobado (DLL) |
-| `Variables.ConvertJsonToCustomObject` | Json | CustomObject=> JsonAsCustomObject | Conciliar.txt | DLL | comprobado (DLL) |
+| `Variables.ConvertJsonToCustomObject` | Json | CustomObject=> JsonAsCustomObject | ninguno: `validar_robin.py` la prohíbe | DLL | comprobado (DLL); no se usa: vuelve DateTime las fechas ISO del JSON y PAD las pasa a texto con la configuración regional (corrida del 12-dic-2026) |
 | `Variables.CreateNewList` | (ninguna) | List=> List | Leer_y_validar.txt, Preparar.txt | DLL | comprobado (DLL) |
 | `Variables.DecreaseVariable` | Value, DecrementValue | (ninguna) | Conciliar.txt | DLL | comprobado (DLL) |
 | `Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableByColumnIndex` | DataTable, [AllMatches], ValueToFind, [MatchCase], [MatchEntireCellContents], TextToReplaceWith, ColumnNameOrIndex | DataTableMatches=> DataTableMatches | Publicar.txt | DLL | comprobado (DLL) |

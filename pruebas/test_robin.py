@@ -31,6 +31,11 @@ MUTACIONES = {
     # Trampas que saltaron en la corrida real del 12-dic-2026 (el texto mutado es el que había entonces).
     "IsNotBlank deja pasar la línea vacía": ("Leer_y_validar.txt", "IF IsNotEmpty(LineaSinEspacios) THEN",
                                             "IF IsNotBlank(LineaCruda) THEN", "IsNotBlank"),
+    "JSON a objeto vuelve DateTime las fechas": (
+        "Conciliar.txt", "            SET TrmOk TO True\r\n",
+        "            SET TrmOk TO True\r\n"
+        "            Variables.ConvertJsonToCustomObject Json: WebServiceResponse CustomObject=> JsonAsCustomObject\r\n",
+        "ConvertJsonToCustomObject"),
 }
 
 

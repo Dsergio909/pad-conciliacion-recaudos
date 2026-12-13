@@ -15,6 +15,8 @@ Qué revisa en cada .txt:
   - Lo que entra a un script de PowerShell viene de una variable …Ps (con la comilla simple duplicada).
   - Trampas de la configuración regional y de PAD que ya saltaron en una corrida real (12-dic-2026):
       * IsBlank / IsNotBlank no se usan: la línea vacía del final de cada extracto pasó el filtro.
+      * Variables.ConvertJsonToCustomObject no se usa: vuelve DateTime las fechas ISO del JSON y, al usarlas como
+        texto, PAD las escribe con la configuración regional («26/11/2026 12:00:00 a. m.»).
 
 No sabe si PAD acepta el texto: eso solo se sabe pegándolo (flujo/GUIA_PEGAR.md). Solo usa la biblioteca estándar.
 
@@ -42,6 +44,11 @@ PRIVADO = [
     (r"(?i)@(gmail|hotmail|outlook|yahoo)\.", "correo personal"),
     (r"(?<![\w.,])3\d{2}[ -]?\d{3}[ -]?\d{4}(?![\w.,])", "número de celular"),
 ]
+PROHIBIDAS = {
+    "Variables.ConvertJsonToCustomObject": "vuelve DateTime las fechas ISO del JSON y PAD las pasa a texto con la "
+                                           "configuración regional (corrida del 12-dic-2026); saca los campos del "
+                                           "texto con Parse text (regex)",
+}
 RE_ACCION = re.compile(r"^([A-Z][A-Za-z]*)\.([A-Za-z]+)(?:\.([A-Za-z0-9]+))?(?=\s|$)")
 RE_ARG = re.compile(r"(?:(?<=\s)|^)([A-Za-z_]\w*)(:|=>)\s")
 
@@ -238,6 +245,8 @@ def revisar_accion(texto: str, donde: str, est: Estado) -> None:
     if not firma:
         est.errores.append(f"{donde}: la acción {nombre} no está en el catálogo")
         return
+    if nombre in PROHIBIDAS:
+        est.errores.append(f"{donde}: no se usa {nombre}: {PROHIBIDAS[nombre]}")
     resto = texto[m.end():]
     plano, _, errs = quitar_cadenas(resto)
     if errs:

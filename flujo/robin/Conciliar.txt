@@ -2,6 +2,8 @@
 File.Copy Files: $'''%Repo%\\sql\\schema.ini''' Destination: $'''%RaizDemo%\\trabajo''' IfFileExists: File.IfExists.Overwrite CopiedFiles=> CopiedFiles
 File.Copy Files: $'''%RaizDemo%\\cartera\\cartera_abierta.csv''' Destination: $'''%RaizDemo%\\trabajo''' IfFileExists: File.IfExists.Overwrite CopiedFiles=> CopiedFiles
 # TRM: reintentos_trm intentos contra la API; entre uno y otro se espera.
+# La respuesta se usa como TEXTO. Convert JSON to custom object vuelve DateTime las fechas ISO y PAD las pasaba a texto
+# con la configuración regional («26/11/2026 12:00:00 a. m.»): Convert text to datetime falló en la corrida del 12-dic-2026.
 Text.ToNumber Text: ReintentosTrm Number=> MaxIntentos
 SET Intento TO 0
 SET TrmOk TO False
@@ -16,59 +18,75 @@ LOOP WHILE (TrmOk) = (False)
 ON ERROR
 
 END
+    # Respuesta buena: código 200 y una lista JSON («[» al comienzo).
     IF (StatusCode) = (200) THEN
-        SET TrmOk TO True
-        Variables.ConvertJsonToCustomObject Json: WebServiceResponse CustomObject=> JsonAsCustomObject
-ON ERROR
-    SET TrmOk TO False
-END
+        Text.ParseText.RegexParseForFirstOccurrence Text: WebServiceResponse TextToFind: $'''^\\s*\\[''' StartingPosition: 0 IgnoreCase: False Match=> Coincidencia OccurrencePosition=> PosLista
+        IF (PosLista) >= (0) THEN
+            SET TrmOk TO True
+        END
     END
     IF (TrmOk) = (False) THEN
         WAIT 5
     END
 END
-File.ReadFromCSVFile.ReadCSV CSVFile: $'''%Repo%\\datos\\trm_cache.csv''' Encoding: File.CSVEncoding.UTF8 TrimFields: True FirstLineContainsColumnNames: True ColumnsSeparator: File.CSVColumnsSeparator.Semicolon CSVTable=> TrmCache
+# La TRM de caché también se lee como texto, una línea por registro: vigenciadesde;vigenciahasta;valor;...
+File.ReadTextFromFile.ReadText File: $'''%Repo%\\datos\\trm_cache.csv''' Encoding: File.TextFileEncoding.UTF8 Content=> TextoCache
+Text.Replace.ReplaceTextWithRegex Text: TextoCache TextToFind: $'''[\\r\\n]+$''' IgnoreCase: False ReplaceWith: $'''''' ActivateEscapeSequences: False Result=> TextoCache
+Text.SplitText.SplitWithDelimiter Text: TextoCache CustomDelimiter: $'''\\r?\\n''' IsRegEx: True Result=> LineasCache
 File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''desde;hasta;valor;valor_texto;origen''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
 IF (TrmOk) = (True) THEN
     SET TrmOrigen TO $'''API'''
     # Cuadre: la TRM histórica no cambia, así que el valor de la API y el de la copia guardada deben ser el mismo texto.
     File.WriteText File: $'''%RaizDemo%\\salida\\cuadre_trm_%FechaCorte%.csv''' TextToWrite: $'''vigenciadesde;valor_api;valor_cache;diferencia''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
-    LOOP FOREACH Registro IN JsonAsCustomObject
-        SET TrmDesde TO Registro['vigenciadesde']
-        SET TrmHasta TO Registro['vigenciahasta']
-        SET TrmValor TO Registro['valor']
-        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmDesde CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaDesde
-        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmHasta CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaHasta
-        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaDesde CustomFormat: $'''dd/MM/yyyy''' Result=> DesdeTexto
-        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaHasta CustomFormat: $'''dd/MM/yyyy''' Result=> HastaTexto
-        Text.Replace.ReplaceText Text: TrmValor TextToFind: $'''.''' IgnoreCase: False ReplaceWith: $''',''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> ValorComa
-        File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''%DesdeTexto%;%HastaTexto%;%ValorComa%;%ValorComa%;%TrmOrigen%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
-        SET ValorCache TO $'''sin_registro'''
-        LOOP FOREACH FilaCache IN TrmCache
-            IF (FilaCache['vigenciadesde']) = (TrmDesde) THEN
-                SET ValorCache TO FilaCache['valor']
-            END
-        END
-        IF (ValorCache) = (TrmValor) THEN
-            SET Diferencia TO $'''0'''
-        ELSE
-            SET Diferencia TO $'''distinto'''
-        END
-        File.WriteText File: $'''%RaizDemo%\\salida\\cuadre_trm_%FechaCorte%.csv''' TextToWrite: $'''%TrmDesde%;%TrmValor%;%ValorCache%;%Diferencia%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
-    END
+    # Cada registro de la API termina en «}»: se parte ahí y de cada pedazo se sacan los tres campos con regex.
+    Text.SplitText.SplitWithDelimiter Text: WebServiceResponse CustomDelimiter: $'''\\}''' IsRegEx: True Result=> RegistrosTrm
+    SET PatronDesde TO $'''(?<=\"vigenciadesde\"\\s*:\\s*\")[0-9]{4}-[0-9]{2}-[0-9]{2}[^\"]*'''
+    SET PatronHasta TO $'''(?<=\"vigenciahasta\"\\s*:\\s*\")[0-9]{4}-[0-9]{2}-[0-9]{2}[^\"]*'''
+    SET PatronValor TO $'''(?<=\"valor\"\\s*:\\s*\"?)[0-9]+(\\.[0-9]+)?'''
 ELSE
     SET TrmOrigen TO $'''TRM de caché'''
     SET Avisos TO $'''%Avisos% La API de la TRM no respondió después de %Intento% intentos: se usó la TRM de caché.'''
-    LOOP FOREACH FilaCache IN TrmCache
-        SET TrmDesde TO FilaCache['vigenciadesde']
-        SET TrmHasta TO FilaCache['vigenciahasta']
-        SET TrmValor TO FilaCache['valor']
-        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmDesde CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaDesde
-        Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: TrmHasta CustomFormat: $'''yyyy-MM-ddTHH:mm:ss.fff''' DateTime=> FechaHasta
-        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaDesde CustomFormat: $'''dd/MM/yyyy''' Result=> DesdeTexto
-        Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaHasta CustomFormat: $'''dd/MM/yyyy''' Result=> HastaTexto
-        Text.Replace.ReplaceText Text: TrmValor TextToFind: $'''.''' IgnoreCase: False ReplaceWith: $''',''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> ValorComa
-        File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''%DesdeTexto%;%HastaTexto%;%ValorComa%;%ValorComa%;%TrmOrigen%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+    SET RegistrosTrm TO LineasCache
+    # El encabezado del caché no empieza por una fecha: no pasa el patrón y se salta.
+    SET PatronDesde TO $'''^[0-9]{4}-[0-9]{2}-[0-9]{2}[^;]*'''
+    SET PatronHasta TO $'''(?<=^[^;]*;)[0-9]{4}-[0-9]{2}-[0-9]{2}[^;]*'''
+    SET PatronValor TO $'''(?<=^[^;]*;[^;]*;)[0-9]+(\\.[0-9]+)?(?=;|$)'''
+END
+# Las fechas pasan de aaaa-mm-dd a dd/mm/aaaa cortando el texto: sin Convert text to datetime y sin la configuración regional.
+LOOP FOREACH RegistroTrm IN RegistrosTrm
+    Text.ParseText.RegexParseForFirstOccurrence Text: RegistroTrm TextToFind: PatronDesde StartingPosition: 0 IgnoreCase: False Match=> TrmDesde OccurrencePosition=> PosDesde
+    Text.ParseText.RegexParseForFirstOccurrence Text: RegistroTrm TextToFind: PatronHasta StartingPosition: 0 IgnoreCase: False Match=> TrmHasta OccurrencePosition=> PosHasta
+    Text.ParseText.RegexParseForFirstOccurrence Text: RegistroTrm TextToFind: PatronValor StartingPosition: 0 IgnoreCase: False Match=> TrmValor OccurrencePosition=> PosValor
+    IF (PosDesde) >= (0) THEN
+        IF (PosHasta) >= (0) THEN
+            IF (PosValor) >= (0) THEN
+                Text.ParseText.RegexParseForFirstOccurrence Text: TrmDesde TextToFind: $'''^[0-9]{4}''' StartingPosition: 0 IgnoreCase: False Match=> AnioDesde OccurrencePosition=> Posicion
+                Text.ParseText.RegexParseForFirstOccurrence Text: TrmDesde TextToFind: $'''(?<=^[0-9]{4}-)[0-9]{2}''' StartingPosition: 0 IgnoreCase: False Match=> MesDesde OccurrencePosition=> Posicion
+                Text.ParseText.RegexParseForFirstOccurrence Text: TrmDesde TextToFind: $'''(?<=^[0-9]{4}-[0-9]{2}-)[0-9]{2}''' StartingPosition: 0 IgnoreCase: False Match=> DiaDesde OccurrencePosition=> Posicion
+                Text.ParseText.RegexParseForFirstOccurrence Text: TrmHasta TextToFind: $'''^[0-9]{4}''' StartingPosition: 0 IgnoreCase: False Match=> AnioHasta OccurrencePosition=> Posicion
+                Text.ParseText.RegexParseForFirstOccurrence Text: TrmHasta TextToFind: $'''(?<=^[0-9]{4}-)[0-9]{2}''' StartingPosition: 0 IgnoreCase: False Match=> MesHasta OccurrencePosition=> Posicion
+                Text.ParseText.RegexParseForFirstOccurrence Text: TrmHasta TextToFind: $'''(?<=^[0-9]{4}-[0-9]{2}-)[0-9]{2}''' StartingPosition: 0 IgnoreCase: False Match=> DiaHasta OccurrencePosition=> Posicion
+                SET DesdeTexto TO $'''%DiaDesde%/%MesDesde%/%AnioDesde%'''
+                SET HastaTexto TO $'''%DiaHasta%/%MesHasta%/%AnioHasta%'''
+                Text.Replace.ReplaceText Text: TrmValor TextToFind: $'''.''' IgnoreCase: False ReplaceWith: $''',''' ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> ValorComa
+                File.WriteText File: $'''%RaizDemo%\\trabajo\\trm.csv''' TextToWrite: $'''%DesdeTexto%;%HastaTexto%;%ValorComa%;%ValorComa%;%TrmOrigen%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+                IF (TrmOrigen) = ($'''API''') THEN
+                    # El registro del caché con la misma vigenciadesde (el mismo texto) da el valor para comparar.
+                    SET ValorCache TO $'''sin_registro'''
+                    LOOP FOREACH LineaCache IN LineasCache
+                        IF StartsWith(LineaCache, $'''%TrmDesde%;''', False) THEN
+                            Text.ParseText.RegexParseForFirstOccurrence Text: LineaCache TextToFind: $'''(?<=^[^;]*;[^;]*;)[0-9]+(\\.[0-9]+)?(?=;|$)''' StartingPosition: 0 IgnoreCase: False Match=> ValorCache OccurrencePosition=> Posicion
+                        END
+                    END
+                    IF (ValorCache) = (TrmValor) THEN
+                        SET Diferencia TO $'''0'''
+                    ELSE
+                        SET Diferencia TO $'''distinto'''
+                    END
+                    File.WriteText File: $'''%RaizDemo%\\salida\\cuadre_trm_%FechaCorte%.csv''' TextToWrite: $'''%TrmDesde%;%TrmValor%;%ValorCache%;%Diferencia%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
+                END
+            END
+        END
     END
 END
 # SQL: Jet no acepta comentarios, así que se quitan antes de ejecutar; las tolerancias salen de config.txt.

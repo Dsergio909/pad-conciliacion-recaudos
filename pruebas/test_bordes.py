@@ -123,6 +123,23 @@ class TestArchivosBorde(unittest.TestCase):
         self.assertEqual(res.cuarentena, [{"archivo": "BANCO_TRES_FICTICIO_X.csv", "motivo": "codificacion_invalida"}])
         self.assertEqual(res.movimientos[0]["descripcion"], "Consignación año")
 
+    def test_encabezado_con_espacios_al_final_se_acepta_como_en_el_flujo(self):
+        # Leer_y_validar hace Trim del encabezado antes de compararlo: el oráculo sigue la misma regla.
+        cab = ";".join(v.FORMATOS["BANCO_UNO"][2])
+        fila = "01/12/2026;150.000,00;COP;;U-1;Pago;FICTICIO"
+        (self.tmp / "BANCO_UNO_FICTICIO_X.csv").write_bytes(f"{cab}  \r\n{fila}\r\n".encode("utf-8"))
+        res = self.simular()
+        self.assertEqual(res.cuarentena, [])
+        self.assertEqual(len(res.conciliacion), 1)
+
+    def test_encabezado_con_punto_y_coma_en_banco_dos_va_a_cuarentena(self):
+        # Un CSV de Banco Dos guardado de nuevo en Excel en español sale con «;»: no es su formato.
+        cab = ";".join(v.FORMATOS["BANCO_DOS"][2])
+        fila = "2026-12-01;150000.00;COP;;D-1;Pago;FICTICIO"
+        (self.tmp / "BANCO_DOS_FICTICIO_X.csv").write_bytes(f"{cab}\r\n{fila}\r\n".encode("utf-8"))
+        res = self.simular()
+        self.assertEqual(res.cuarentena, [{"archivo": "BANCO_DOS_FICTICIO_X.csv", "motivo": "encabezados_distintos"}])
+
     def test_un_pago_en_usd_sin_trm_no_tumba_la_corrida(self):
         cab = ";".join(v.FORMATOS["BANCO_UNO"][2])
         filas = ["07/12/2026;1.000,00;USD;FAC-000001;U-1;Pago;FICTICIO",   # 7-dic: fuera del caché

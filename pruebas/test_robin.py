@@ -135,6 +135,35 @@ class TestRobin(unittest.TestCase):
         robin = (ROBIN / "Main.txt").read_text(encoding="utf-8")
         self.assertLess(robin.index("SET RaizDemo TO ValorConfig"), robin.index("IF (File.IfFile.Exists File: $'''%RaizDemo%"))
 
+    def test_el_archivo_bloqueado_no_se_mueve_a_cuarentena(self):
+        # docs/reglas.md §1, regla 1: si la lectura falla (archivo_bloqueado), el archivo se queda en entrada\.
+        # Antes, el File.Move de la cuarentena corría igual y su error tumbaba la corrida.
+        lineas = [l.strip() for l in (ROBIN / "Leer_y_validar.txt").read_text(encoding="utf-8").splitlines()]
+        mover = [i for i, l in enumerate(lineas) if l.startswith("File.Move") and "\\\\cuarentena'''" in l]
+        self.assertEqual(len(mover), 1)
+        self.assertEqual(lineas[mover[0] - 1], "IF (Motivo) <> ($'''archivo_bloqueado''') THEN")
+        self.assertEqual(lineas[mover[0] + 1], "END")
+
+    def test_encabezado_con_punto_y_coma_en_banco_de_coma_o_tabulador(self):
+        # Como el oráculo (verificar.simular): un encabezado de Banco Dos o Tres partido con «;» no es el suyo.
+        # Si no se revisa antes, el cambio del separador por «;» lo deja igual al esperado y el archivo pasa.
+        texto = (ROBIN / "Leer_y_validar.txt").read_text(encoding="utf-8")
+        revision = ("IF (SeparadorRegex) <> ($''';''') THEN\n"  # read_text deja los CRLF como \n
+                    "            IF Contains(EncabezadoLeido, $''';''', False) THEN\n"
+                    "                SET Motivo TO $'''encabezados_distintos'''")
+        self.assertIn(revision, texto)
+        cambio = texto.index("Text.Replace.ReplaceTextWithRegex Text: EncabezadoLeido TextToFind: SeparadorRegex")
+        self.assertLess(texto.index(revision), cambio)
+        import verificar as v
+        self.assertNotIn(";", v.FORMATOS["BANCO_DOS"][0] + v.FORMATOS["BANCO_TRES"][0])
+
+    def test_estado_del_resumen_despues_de_intentar_excel(self):
+        # Si Excel no abre, ese aviso también debe dejar el resumen HTML en OK_CON_AVISOS.
+        texto = (ROBIN / "Publicar.txt").read_text(encoding="utf-8")
+        self.assertLess(texto.index("Excel no abrió"), texto.index("SET EstadoResumen TO"))
+        self.assertLess(texto.index("Excel.CloseExcel.CloseAndSaveAs"), texto.index("IF IsNotEmpty(Avisos) THEN"))
+        self.assertLess(texto.index("SET EstadoResumen TO"), texto.index("Text: EstadoResumen"))
+
     def test_prueba_minima_corta(self):
         lineas = (ROBIN / "prueba_minima.txt").read_text(encoding="utf-8").splitlines()
         acciones = [l for l in lineas if vr.RE_ACCION.match(l.strip().removeprefix("IF ("))]

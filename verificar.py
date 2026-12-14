@@ -240,7 +240,7 @@ def simular(entrada: Path, cartera: dict, trm: list[dict], cfg: dict, previos: s
         if len(lineas) < 2:
             res.cuarentena.append({"archivo": nombre, "motivo": "archivo_vacio"})
             continue
-        if lineas[0].split(sep) != cab:
+        if lineas[0].strip().split(sep) != cab:  # Leer_y_validar hace Trim del encabezado antes de compararlo
             res.cuarentena.append({"archivo": nombre, "motivo": "encabezados_distintos"})
             continue
         res.procesados.append((h, nombre))

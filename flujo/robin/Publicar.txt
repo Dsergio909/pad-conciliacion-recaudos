@@ -8,13 +8,6 @@ Text.ConvertDateTimeToText.FromCustomDateTime DateTime: Inicio CustomFormat: $''
 Text.ConvertDateTimeToText.FromCustomDateTime DateTime: HoraPublicacion CustomFormat: $'''dd\\/MM\\/yyyy HH\\:mm\\:ss''' Result=> FinResumen
 Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: FechaCorte CustomFormat: $'''yyyyMMdd''' DateTime=> FechaCorteDato
 Text.ConvertDateTimeToText.FromCustomDateTime DateTime: FechaCorteDato CustomFormat: $'''dd\\/MM\\/yyyy''' Result=> FechaCorteTexto
-IF IsNotEmpty(Avisos) THEN
-    SET EstadoResumen TO $'''OK_CON_AVISOS'''
-    Text.Trim Text: Avisos TrimOption: Text.TrimOption.Both TrimmedText=> AvisosResumen
-ELSE
-    SET EstadoResumen TO $'''OK'''
-    SET AvisosResumen TO $'''Sin avisos.'''
-END
 # Excel: si no abre, se anota y se sigue (el CSV ya quedó escrito). La plantilla se abre solo para leer y se guarda con otro nombre.
 SET ExcelOk TO True
 Excel.LaunchExcel.LaunchAndOpen Path: $'''%Repo%\\plantillas\\plantilla_conciliacion.xlsx''' Visible: False ReadOnly: True LoadAddInsAndMacros: False UseMachineLocale: False Instance=> ExcelInstance
@@ -50,6 +43,14 @@ ELSE
     Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''Rechazos'''
     Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: TablaRechazos Column: $'''A''' Row: 2
     Excel.CloseExcel.CloseAndSaveAs Instance: ExcelInstance DocumentFormat: Excel.ExcelFormat.OpenXmlWorkbook DocumentPath: $'''%RaizDemo%\\salida\\conciliacion_%FechaCorte%.xlsx'''
+END
+# Estado y avisos del resumen HTML: después de Excel, para que «Excel no abrió» también salga en el resumen.
+IF IsNotEmpty(Avisos) THEN
+    SET EstadoResumen TO $'''OK_CON_AVISOS'''
+    Text.Trim Text: Avisos TrimOption: Text.TrimOption.Both TrimmedText=> AvisosResumen
+ELSE
+    SET EstadoResumen TO $'''OK'''
+    SET AvisosResumen TO $'''Sin avisos.'''
 END
 # Resumen HTML: se cambia cada marcador {{...}} de la plantilla por su valor.
 # Los textos que vienen de afuera (nombres de archivo en Avisos, config.txt, corrida.txt) se escapan para HTML: primero &, después < y >.

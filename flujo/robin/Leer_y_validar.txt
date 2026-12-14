@@ -80,6 +80,12 @@ END
     IF IsEmpty(Motivo) THEN
         Text.Replace.ReplaceTextWithRegex Text: Lineas[0] TextToFind: $'''\\uFEFF''' IgnoreCase: False ReplaceWith: $'''''' ActivateEscapeSequences: False Result=> EncabezadoLeido
         Text.Trim Text: EncabezadoLeido TrimOption: Text.TrimOption.Both TrimmedText=> EncabezadoLeido
+        # Banco Dos y Tres no usan «;»: un encabezado con «;» (un CSV guardado de nuevo en Excel en español) no es el suyo.
+        IF (SeparadorRegex) <> ($''';''') THEN
+            IF Contains(EncabezadoLeido, $''';''', False) THEN
+                SET Motivo TO $'''encabezados_distintos'''
+            END
+        END
         Text.Replace.ReplaceTextWithRegex Text: EncabezadoLeido TextToFind: SeparadorRegex IgnoreCase: False ReplaceWith: $''';''' ActivateEscapeSequences: False Result=> EncabezadoLeido
         IF (EncabezadoLeido) <> (Encabezado) THEN
             SET Motivo TO $'''encabezados_distintos'''
@@ -90,7 +96,10 @@ END
     IF IsNotEmpty(Motivo) THEN
         Text.Replace.ReplaceTextWithRegex Text: Archivo.Name TextToFind: PatronFormula IgnoreCase: False ReplaceWith: $'''\'''' ActivateEscapeSequences: False Result=> NombreCsv
         File.WriteText File: $'''%RaizDemo%\\salida\\cuarentena_%FechaCorte%.csv''' TextToWrite: $'''%NombreCsv%;%Motivo%''' AppendNewLine: True IfFileExists: File.IfFileExists.Append Encoding: File.FileEncoding.UTF8
-        File.Move Files: Archivo Destination: $'''%RaizDemo%\\cuarentena''' IfFileExists: File.IfExists.Overwrite MovedFiles=> MovedFiles
+        # Un archivo bloqueado no se puede mover: se queda en entrada\ (docs/reglas.md §1, regla 1).
+        IF (Motivo) <> ($'''archivo_bloqueado''') THEN
+            File.Move Files: Archivo Destination: $'''%RaizDemo%\\cuarentena''' IfFileExists: File.IfExists.Overwrite MovedFiles=> MovedFiles
+        END
         SET Avisos TO $'''%Avisos% %Archivo.Name%: %Motivo%.'''
         Variables.IncreaseVariable Value: ArchivosCuarentena IncrementValue: 1
         NEXT LOOP

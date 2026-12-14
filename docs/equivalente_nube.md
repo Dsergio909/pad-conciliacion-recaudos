@@ -1,6 +1,6 @@
 # El mismo proceso como flujo de nube
 
-> **Diseño sin comprobar: Power Automate en la nube exige una cuenta de trabajo o de estudio desde julio de 2025.** Nada de esta página se construyó ni se corrió. Es para mostrar cómo se llevaría el proceso a la nube si hubiera una cuenta de trabajo.
+> **Diseño sin comprobar: Power Automate en la nube dejó de aceptar cuentas personales el 26-jul-2025** (learn.microsoft.com/en-us/power-platform/important-changes-coming, consultado el 14-dic-2026). Que entonces exija una cuenta de trabajo o de estudio no lo dice la página con esas palabras: sin comprobar. Nada de esta página se construyó ni se corrió. Es para mostrar cómo se llevaría el proceso a la nube si hubiera una cuenta de trabajo.
 
 > **Diseño sin comprobar.** Los nombres de los pasos son los de Power Automate en la nube según su documentación; no se abrieron en el diseñador.
 

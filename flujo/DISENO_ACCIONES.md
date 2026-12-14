@@ -228,7 +228,13 @@ La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de C
 - Conciliar 3.3 a 6: la respuesta de la API se lee como texto con regex y las fechas se cortan del texto. `Convert text to datetime` (formato `yyyy-MM-ddTHH:mm:ss.fff`) fallaba en el primer registro, aunque la API manda `2026-11-26T00:00:00.000`, que ese formato lee. Lo más probable (deducido de la DLL de PAD, que usa Newtonsoft.Json sin tocar `DateParseHandling`): `Convert JSON to custom object` vuelve DateTime esas fechas y PAD las pasa a texto con la configuración regional. Prueba de que falló ahí: `trabajo\trm.csv` y `salida\cuadre_trm_<fecha>.csv` quedaron solo con el encabezado. El caché también se lee como texto.
 - Main 10, Leer_y_validar d y e, Publicar (inicio, fin, fecha de corte y fecha de proceso) y `prueba_minima.txt`: los formatos de fecha escriben `\/` y `\:`. En español de Colombia los separadores ya son `/` y `:`, así que esto no causó la falla; evita que el flujo cambie en un PC con otra configuración (por ejemplo `.` como separador de fecha).
 
+## Corrida real del 14-dic-2026
+
+Con estos cambios el flujo corrió en PAD 11.2611.215.0 en los tres escenarios y `verificar.py` dio 0 diferencias en cada uno (cifras en el README). Se pegó con los subflujos llamados `Subflow_1` a `Subflow_4`, no con los nombres de `flujo/robin/` (detalle en el README, «Sin comprobar»).
+
 ## Lo que falta comprobar en la fase B
+
+La lista es de antes de la corrida del 14-dic-2026. Esa corrida (0 diferencias en los tres escenarios) cubre el pegado de los subflujos, que el SQL lea `movimientos.csv` y la TRM leída con regex (de la API y del caché). No cubre los formatos de fecha con `\/` y `\:`: el `Main` que corrió tenía el formato sin barras (ver README, «Sin comprobar»). Siguen sin comprobar los puntos que no se ven en las cifras, como `Handle flow terminating errors` marcado a mano y el aspecto del Excel y del HTML.
 
 - Que PAD acepte el texto de `flujo/robin/` pegado (empezar por `prueba_minima.txt`, ver `GUIA_PEGAR.md`), y que el texto que devuelve al copiar sea el mismo.
 - Que `trabajo\movimientos.csv` escrito por `Write text to file` (Encoding UTF-8) lo lea bien el SQL. Fuera de PAD se probó con UTF-8 con BOM, y en la corrida del 12-dic-2026 PAD lo escribió con BOM (`EF BB BF`); que el SQL lo lea dentro de PAD sigue **sin comprobar** (esa corrida falló antes del SQL).

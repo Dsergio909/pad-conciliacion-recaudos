@@ -1,6 +1,6 @@
 # Conciliación de recaudos con Power Automate for desktop
 
-> **Borrador.** Esta versión tiene todo lo que se puede construir y probar sin abrir Power Automate: los datos de ejemplo, las reglas, el SQL, el verificador, las plantillas y el lanzador. El flujo de Power Automate for desktop todavía no está armado: su diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md), y el texto de cada subflujo, escrito pero sin pegar en PAD, en [flujo/robin/](flujo/robin/). Las cifras de una corrida real del flujo se agregan cuando exista.
+> **Borrador con corrida real.** El flujo de Power Automate for desktop está armado y corrió de verdad el 14-dic-2026 en Power Automate para escritorio 11.2611.215.0 (Windows en español de Colombia), lanzado con `lanzar.ps1`, en los tres escenarios: `verificar.py` dio 0 diferencias en `limpio`, `repetido` y `fallas`. Las cifras están en [Resultados de la corrida real](#resultados-de-la-corrida-real-14-dic-2026) y lo que falta comprobar, en «Sin comprobar». Su diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md) y el texto de cada subflujo, en [flujo/robin/](flujo/robin/).
 
 **Herramientas:** Power Automate for desktop (RPA attended) · Excel · SQL sobre archivos de texto (motor de Access) · Python y PowerShell para las pruebas.
 
@@ -87,12 +87,31 @@ Para el flujo:
 
 Power Automate pide confirmar cada vez que un flujo se abre desde un enlace. Ese aviso se deja encendido: Microsoft advierte que apagarlo es un riesgo de seguridad. Tampoco hay una tarea programada: lanzar el flujo es decisión de quien lo usa.
 
-Build de Power Automate con que se probó: pendiente (se anota cuando el flujo corra). Un flujo hecho en una versión más nueva puede no abrir en una más vieja.
+Build de Power Automate con que se probó: 11.2611.215.0 (Microsoft Store), el 14-dic-2026. Un flujo hecho en una versión más nueva puede no abrir en una más vieja.
+
+## Resultados de la corrida real (14-dic-2026)
+
+Power Automate para escritorio 11.2611.215.0, Windows en es-CO, lanzado con `lanzar.ps1`. Fuente: la bitácora de cada corrida (`control\bitacora.csv`) y los informes [resultados/verificacion_20261204_limpio.md](resultados/verificacion_20261204_limpio.md), [_repetido.md](resultados/verificacion_20261204_repetido.md) y [_fallas.md](resultados/verificacion_20261204_fallas.md). Los tres dieron 0 diferencias contra lo esperado.
+
+| Escenario | Archivos leídos | Repetidos | En cuarentena | Filas leídas | Aceptadas | Rechazadas | Exactas | Parciales | Sobrepagos | Sin referencia | Duplicados | TRM |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `limpio` | 15 | 1 | 2 | 539 | 512 | 27 | 410 | 30 | 15 | 45 | 12 | API |
+| `repetido` | 0 | 16 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | vacía en la bitácora |
+| `fallas` | 14 | 1 | 3 | 509 | 483 | 26 | 386 | 31 | 15 | 40 | 11 | caché (la API no respondió en 2 intentos) |
+
+La primera corrida (12-dic-2026, escenario `limpio`) había terminado en `FALLO`: contó la línea vacía del final de cada extracto como una fila y no pudo leer las fechas de la TRM. Se corrigieron en el texto de `flujo/robin/` (ver `flujo/DISENO_ACCIONES.md`) y la corrida del 14-dic lo confirmó.
+
+## Sin comprobar
+
+- **Lo que se pegó en PAD no es el `Main.txt` del repo tal cual.** Los subflujos se corrieron con los nombres genéricos `Subflow_1` a `Subflow_4`, y el `Main` pegado los llama por esos nombres (`CALL Subflow_1` a `CALL Subflow_4`); el del repo los llama `Preparar`, `Leer_y_validar`, `Conciliar` y `Publicar`. Además, el pegado tenía la ruta de `config.txt` escrita a mano y los formatos de fecha de inicio y fin sin barras (`dd/MM/yyyy HH:mm:ss`); el del repo usa `{REPO}` y `dd\/MM\/yyyy HH\:mm\:ss`. El `Main.txt` del repo, tal cual, no se ha pegado ni corrido, ni los subflujos con sus nombres reales.
+- Cómo se ven a ojo el resumen HTML y el Excel de salida abiertos: los archivos se generaron y el verificador comparó sus cifras, pero nadie los ha revisado en pantalla.
+- Lo que `config.txt` guarda como `build_pad` sigue en `sin_comprobar` en la bitácora de estas corridas: la versión de PAD está solo en este texto.
+- Power Automate en la nube y su equivalente ([docs/equivalente_nube.md](docs/equivalente_nube.md)): no se construyó ni se corrió.
 
 ## Lo que todavía no
 
-- Los subflujos están escritos como texto para pegar en Power Automate ([flujo/robin/](flujo/robin/)). PAD los aceptó al pegarlos, y la primera corrida real (12-dic-2026, escenario `limpio`) terminó en `FALLO`: contó la línea vacía del final de cada extracto como una fila y no pudo leer las fechas de la TRM, lo más probable porque `Convert JSON to custom object` las pasaba por la configuración regional. Las dos cosas están corregidas en el texto y `herramientas/validar_robin.py` ahora las rechaza, pero la corrida que lo confirme todavía no se ha hecho. Por ahora están probados, cada uno por su lado, el SQL, el verificador, las plantillas y el lanzador.
-- Corre en un solo PC, con alguien presente, a mano o con el lanzador. Power Automate en la nube exige una cuenta de trabajo o de estudio desde julio de 2025, así que no hay disparadores en la nube, aprobaciones, Copilot, historial central ni ejecución desatendida. Cómo sería en la nube está en [docs/equivalente_nube.md](docs/equivalente_nube.md), sin comprobar.
+- Los subflujos son texto para pegar en Power Automate ([flujo/robin/](flujo/robin/)); `herramientas/validar_robin.py` rechaza las trampas que ya fallaron en la corrida del 12-dic-2026. El SQL, el verificador, las plantillas y el lanzador se probaron además por su lado, fuera de PAD.
+- Corre en un solo PC, con alguien presente, a mano o con el lanzador. Power Automate en la nube dejó de aceptar cuentas personales el 26-jul-2025 (Microsoft, learn.microsoft.com/en-us/power-platform/important-changes-coming, consultado el 14-dic-2026), así que aquí no hay disparadores en la nube, aprobaciones, Copilot, historial central ni ejecución desatendida. Que la nube exija entonces una cuenta de trabajo o de estudio es lo que la página da a entender («Work or school accounts offer…» como motivo y reemplazo), pero no lo dice con esas palabras: **sin comprobar**. Cómo sería en la nube está en [docs/equivalente_nube.md](docs/equivalente_nube.md), sin comprobar.
 - No manda correo: el aviso es el resumen HTML.
 - La letra del resumen es Segoe UI; la que define la guía de estilo (Source Sans 3) todavía no está en el repo.
 

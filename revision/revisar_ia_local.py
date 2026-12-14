@@ -114,19 +114,30 @@ def main() -> int:
         return 2
     print(f"REVISION IA LOCAL: {detalle}. Modelo {a.modelo}.")
     SALIDA.mkdir(parents=True, exist_ok=True)
+    fallidos: list[str] = []
     for nombre in ([a.angulo] if a.angulo else sorted(ANGULOS)):
         tema, patrones = ANGULOS[nombre]
         prompt = (f"Revisa este repositorio (datos FICTICIOS) desde UN solo ángulo: {tema}\n\n{FORMATO}\n\n"
                   f"Archivos (cada línea lleva su número):\n\n{juntar(patrones)}")
         print(f"  ángulo {nombre}...", flush=True)
         try:
-            respuesta = preguntar(a.modelo, prompt)
+            respuesta = preguntar(a.modelo, prompt).strip()
+            if not respuesta:   # respuesta vacía: se reintenta una vez
+                print(f"  ángulo {nombre}: respuesta vacía, reintento...", flush=True)
+                respuesta = preguntar(a.modelo, prompt).strip()
         except (urllib.error.URLError, TimeoutError, KeyError) as e:
             print(f"REVISION IA LOCAL: falló el ángulo {nombre}: {e}")
             return 1
+        if not respuesta:
+            respuesta = "ERROR: el modelo no respondió"
+            fallidos.append(nombre)
         (SALIDA / f"{nombre}.md").write_text(
             f"# Ángulo {nombre} · modelo {a.modelo}\n\nSegunda opinión de la IA local: comprobar cada hallazgo.\n\n"
-            f"{respuesta.strip()}\n", encoding="utf-8")
+            f"{respuesta}\n", encoding="utf-8")
+    if fallidos:
+        print(f"REVISION IA LOCAL: ángulos fallidos (el modelo no respondió): {', '.join(fallidos)} · "
+              f"{SALIDA.relative_to(REPO).as_posix()}/")
+        return 1
     print(f"REVISION IA LOCAL: lista · {SALIDA.relative_to(REPO).as_posix()}/")
     return 0
 

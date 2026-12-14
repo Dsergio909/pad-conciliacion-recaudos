@@ -26,7 +26,7 @@ Un estado siempre lleva su texto además del color: nadie tiene que adivinar por
 
 - A la derecha.
 - Pesos sin decimales y con punto de miles: `2.588.000`.
-- Monto original (pesos o dólares) con 2 decimales y coma decimal, tal como queda normalizado: `1250,00`. Todavía sin punto de miles en esta columna.
+- Monto original (pesos o dólares) con 2 decimales y coma decimal, tal como queda normalizado: `1250,00`. En el CSV va sin punto de miles; en la plantilla de Excel la columna J (`monto_original`) tiene formato de miles con 2 decimales, y que el flujo deje ahí un número (y no un texto) está sin comprobar a ojo (`flujo/DISENO_ACCIONES.md`, Publicar paso 5).
 - Fechas `dd/mm/aaaa`.
 
 ## Composición

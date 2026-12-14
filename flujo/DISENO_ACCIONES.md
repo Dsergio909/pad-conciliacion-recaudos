@@ -117,8 +117,8 @@ Detecta el banco, valida el archivo, valida cada fila y escribe `trabajo\movimie
 | 4.4 | `If` | `Texto` Contains el carácter de reemplazo U+FFFD → `codificacion_invalida` | | |
 | 4.5 | `Replace text` + `Split text` + `For each` | Se quitan los saltos de línea del final (`[\r\n]+$` por nada, regex) y `Texto` se parte con Custom delimiter `\r?\n` · Is regular expression: activado (un extracto puede llegar solo con LF). Una línea cuenta si, después de `Trim text`, `Is not empty`. No se usa `Is not blank`: en la corrida del 12-dic-2026 dejó pasar la línea vacía que queda después del último salto de línea, y cada archivo sumó una `fila_mal_formada` de más (554 filas leídas en vez de 539) | `TextList` → `Lineas` | |
 | 4.6 | `If` | `Lineas.Count` < 2 → `archivo_vacio` | | |
-| 4.7 | `If` | `Trim text` de `Lineas[0]` (y sin BOM: `Replace text` de U+FEFF por nada) `Not equal to` `Encabezado` → `encabezados_distintos` | | |
-| 4.8 | (archivo malo) | `Replace text` del nombre con la regex `PatronFormula` por `'` (`docs/reglas.md` §5: un `=SUMA(1).csv` llega aquí con `banco_desconocido`) · `Write text to file` (Append) en `salida\cuarentena_<fecha>.csv` la fila `archivo;motivo` con ese nombre · `Move file(s)` a `cuarentena\` (If file exists: Overwrite) · anota el motivo en `Avisos` · `Increase variable` `ArchivosCuarentena` · `Next loop` | | |
+| 4.7 | `If` | `Trim text` de `Lineas[0]` (y sin BOM: `Replace text` de U+FEFF por nada). En Banco Dos y Tres, si ese encabezado trae `;` → `encabezados_distintos` (después de cambiar su separador por `;` quedaría igual al esperado). Luego, `Not equal to` `Encabezado` → `encabezados_distintos` | | |
+| 4.8 | (archivo malo) | `Replace text` del nombre con la regex `PatronFormula` por `'` (`docs/reglas.md` §5: un `=SUMA(1).csv` llega aquí con `banco_desconocido`) · `Write text to file` (Append) en `salida\cuarentena_<fecha>.csv` la fila `archivo;motivo` con ese nombre · `Move file(s)` a `cuarentena\` (If file exists: Overwrite), salvo si el motivo es `archivo_bloqueado`: ese se queda en `entrada\` · anota el motivo en `Avisos` · `Increase variable` `ArchivosCuarentena` · `Next loop` | | |
 | 4.10 | `Increase variable` | `ArchivosLeidos` en 1 | | |
 | 4.11 | `Loop` `Linea` de 1 a `Lineas.Count - 1` | cada línea de datos, ya sin las líneas en blanco | | |
 | a | `Increase variable` | `FilasLeidas` | | |
@@ -179,6 +179,7 @@ La cadena de conexión y los dos SQL son los mismos que corre `herramientas/prob
 | 5b | `Set active Excel worksheet` + `Write to Excel worksheet` | Hoja `Detalle`: Value to write: `ConciliacionExcel` (la DataTable llena hacia la derecha y hacia abajo) · Column: A · Row: 2 | | |
 | 6 | `Read from CSV file` + `Set active Excel worksheet` + `Write to Excel worksheet` | Hoja `Rechazos`: la tabla de `trabajo\rechazos.csv` desde A2 | | |
 | 7 | `Close Excel` | Before closing Excel: Save document as · Document format: Excel Workbook (.xlsx) · Document path: `salida\conciliacion_<fecha>.xlsx` | | |
+| 7b | `If` | Después de Excel, para que «Excel no abrió» también cuente: `Avisos` no vacío → estado del resumen `OK_CON_AVISOS` y sus avisos; si no, `OK` y «Sin avisos.» | `EstadoResumen`, `AvisosResumen` | |
 | 8 | `Read text from file` | `%Repo%\plantillas\resumen.html` | `Html` | |
 | 8b | `Replace text` ×3 por cada texto | `FechaCorte`, `IdCorrida`, `TrmOrigen`, el estado, `Avisos` y `BuildPad` se escapan para HTML: `&` por `&amp;`, luego `<` y `>`. `Avisos` lleva nombres de archivo, que vienen de afuera | | |
 | 9 | `Replace text` ×20 | cada marcador `{{FECHA_CORTE}}`, `{{ID_CORRIDA}}`, `{{EXACTAS}}`, … por su variable (los textos, ya escapados) | | |
@@ -222,7 +223,7 @@ Al escribir `flujo/robin/` con las firmas reales de la build 11.2611.215.0 cambi
 
 ## Cambios tras la primera corrida real (12-dic-2026)
 
-La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de Colombia) terminó en `FALLO` con 12 diferencias. Las causas y su prueba están en el informe de diagnóstico de esa corrida; aquí queda lo que cambió en el texto:
+La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de Colombia) terminó en `FALLO` con 12 diferencias. El informe de diagnóstico de esa corrida no está en el repo; aquí queda lo que cambió en el texto:
 
 - Leer_y_validar 4.5: las líneas en blanco se quitan con `Trim text` + `Is not empty`, después de borrar los saltos del final. Con `Is not blank` la línea vacía del final de cada extracto llegaba como fila: 15 archivos, 15 `fila_mal_formada` de más.
 - Conciliar 3.3 a 6: la respuesta de la API se lee como texto con regex y las fechas se cortan del texto. `Convert text to datetime` (formato `yyyy-MM-ddTHH:mm:ss.fff`) fallaba en el primer registro, aunque la API manda `2026-11-26T00:00:00.000`, que ese formato lee. Lo más probable (deducido de la DLL de PAD, que usa Newtonsoft.Json sin tocar `DateParseHandling`): `Convert JSON to custom object` vuelve DateTime esas fechas y PAD las pasa a texto con la configuración regional. Prueba de que falló ahí: `trabajo\trm.csv` y `salida\cuadre_trm_<fecha>.csv` quedaron solo con el encabezado. El caché también se lee como texto.
@@ -231,6 +232,14 @@ La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de C
 ## Corrida real del 14-dic-2026
 
 Con estos cambios el flujo corrió en PAD 11.2611.215.0 en los tres escenarios y `verificar.py` dio 0 diferencias en cada uno (cifras en el README). Se pegó con los subflujos llamados `Subflow_1` a `Subflow_4`, no con los nombres de `flujo/robin/` (detalle en el README, «Sin comprobar»).
+
+## Cambios después de la corrida del 14-dic-2026 (sin comprobar en Power Automate)
+
+Salieron de una revisión del código. Ninguno cambia el resultado de los tres escenarios (sus datos no tocan estos casos), pero `Leer_y_validar` y `Publicar` hay que volver a pegarlos y correr los tres escenarios para darlos por comprobados.
+
+- Leer_y_validar 4.8: un archivo que queda `archivo_bloqueado` al leerlo (lo bloquearon entre Preparar y la lectura) ya no se intenta mover a `cuarentena\`; antes, el error de `Move file(s)` tumbaba la corrida.
+- Leer_y_validar 4.7: un encabezado con `;` en Banco Dos o Tres va a `encabezados_distintos`, como en `verificar.py`. Y `verificar.py` compara el encabezado sin espacios en los extremos, como el `Trim text` del flujo.
+- Publicar 7b: el estado y los avisos del resumen HTML se deciden después de intentar abrir Excel.
 
 ## Lo que falta comprobar en la fase B
 

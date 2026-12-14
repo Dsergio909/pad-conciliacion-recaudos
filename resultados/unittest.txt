@@ -1,7 +1,7 @@
-Pruebas con unittest en un clon limpio del repo (12-dic-2026, Windows, Python 3.12)
+Pruebas con unittest en la carpeta del repo, no en un clon limpio (14-dic-2026, Windows, Python 3.12.10)
 Comando: py -3.12 -m unittest discover -s pruebas -t .
 
-Ran 79 tests in 2.595s
+Ran 86 tests in 2.755s
 
 OK (skipped=2)
 

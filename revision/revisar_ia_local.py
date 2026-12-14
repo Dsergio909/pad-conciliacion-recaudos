@@ -32,12 +32,12 @@ FORMATO = (
 ANGULOS = {
     "1_logica": ("Errores de lógica y casos borde de la conciliación: tolerancias, TRM de fin de semana "
                  "(vigenciadesde <= fecha <= vigenciahasta), duplicados, redondeo a peso, pagos en varias partes.",
-                 ["docs/reglas.md", "sql/conciliar.sql", "sql/schema.ini", "verificar.py", "flujo/DISENO_ACCIONES.md",
-                  "flujo/*.txt"]),
+                 ["docs/reglas.md", "sql/conciliar.sql", "sql/sin_trm.sql", "sql/schema.ini", "verificar.py",
+                  "flujo/DISENO_ACCIONES.md", "flujo/robin/*.txt"]),
     "2_privacidad": ("Seguridad y privacidad: rutas del perfil de Windows, cuentas, correos, teléfonos, claves, "
                      "datos personales o de empresas reales.",
                      ["README.md", "*.ps1", "herramientas/*.ps1", "*.py", "datos/*.py", "config.ejemplo.txt",
-                      "config.fallas.txt", "flujo/*.txt", "flujo/DISENO_ACCIONES.md", "docs/*.md"]),
+                      "config.fallas.txt", "flujo/robin/*.txt", "flujo/DISENO_ACCIONES.md", "docs/*.md"]),
     "3_cifras": ("Cifras del README contra los archivos de resultados: cada número del README debe salir de "
                  "resultados/ o de datos/trm_cache.csv. Señala cualquier cifra sin fuente o distinta.",
                  ["README.md", "resultados/*", "esperado/resumen_esperado.json", "datos/trm_cache.csv"]),
@@ -46,7 +46,7 @@ ANGULOS = {
                     ["README.md"]),
     "5_reproducir": ("¿Se reproduce desde cero? Pasos que faltan o están mal para instalar, pegar los subflujos, "
                      "configurar config.txt y correr lanzar.ps1 en otro PC.",
-                     ["README.md", "flujo/DISENO_ACCIONES.md", "flujo/*.txt", "lanzar.ps1",
+                     ["README.md", "flujo/DISENO_ACCIONES.md", "flujo/robin/*.txt", "lanzar.ps1",
                       "herramientas/preparar_demo.ps1", "config.ejemplo.txt"]),
 }
 

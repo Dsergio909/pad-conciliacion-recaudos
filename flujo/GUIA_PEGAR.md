@@ -5,7 +5,7 @@ Los archivos de `flujo/robin/` son el texto de cada subflujo. Se copian del Bloc
 ## Antes de empezar
 
 - Abre cada `.txt` con el Bloc de notas, Ctrl+A y Ctrl+C. No lo copies desde la vista de GitHub: puede cambiar los espacios.
-- Si al pegar sale un error, no lo arregles a mano: copia el mensaje tal cual (o una captura) y pásalo.
+- Si al pegar sale un error, no lo arregles a mano: copia el mensaje tal cual (o toma una captura) y guárdalo: dice qué hay que corregir en el `.txt`.
 - Si PAD no acepta un texto al pegar, no muestra ningún error: simplemente no pega nada. Si la pestaña sigue vacía tras Ctrl+V, el texto tiene algo que PAD no entiende.
 - No puedes pegar el flujo entero, con sus bloques `FUNCTION ... END FUNCTION`, en la pestaña Main: PAD lo ignora. Crea cada subflujo y pega su texto en su propia pestaña.
 - Un nombre de acción mal escrito sí pega, pero queda como error en «Errors list» («Module ... or action ... wasn't found»).
@@ -14,7 +14,7 @@ Los archivos de `flujo/robin/` son el texto de cada subflujo. Se copian del Bloc
 
 Sirve para saber si Power Automate acepta texto escrito fuera de él. Trae 10 acciones de módulo, más asignaciones, condiciones y comentarios, y no toca el repo: escriben y borran un archivo en la carpeta temporal de Windows.
 
-1. Abre el flujo `zz_sonda_formato`. Borra lo que tenga en `Main` (Ctrl+A y Supr en el lienzo).
+1. Crea un flujo nuevo de prueba con **New flow** (por ejemplo `zz_sonda_formato`). Si ya existe, ábrelo y borra lo que tenga en `Main` (Ctrl+A y Supr en el lienzo).
 2. Crea un subflujo vacío llamado exactamente `Sub_prueba`: **Subflows** > **New subflow**.
 3. Vuelve a `Main`, haz clic en el lienzo y pega `prueba_minima.txt` con Ctrl+V.
 4. Si pegó sin error, dale **Run**. Al final sale un mensaje. Lo esperado:
@@ -47,4 +47,4 @@ Desde la carpeta del repo, en PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\lanzar.ps1 -Escenario limpio
 ```
 
-Después con `-Escenario repetido` y con `-Escenario fallas`. El lanzador abre el flujo, espera la fila de la bitácora y corre el verificador. Pasa la última línea que imprime cada corrida.
+Después con `-Escenario repetido` y con `-Escenario fallas`. El lanzador abre el flujo, espera la fila de la bitácora y corre el verificador. La última línea que imprime cada corrida (`VERIFICACION <escenario>: N diferencias`) dice el resultado; el detalle queda en `resultados\verificacion_<fecha>_<escenario>.md`.

@@ -15,8 +15,8 @@ Los tres bancos son inventados. Cada uno manda su extracto diario con un formato
 
 ## Cómo se lee cada uno en Power Automate for desktop
 
-- **Banco Uno y Banco Dos:** `Read from CSV file` con Encoding UTF-8 (sirve con y sin BOM), Separator Semicolon o Comma, First line contains column names y todo como texto.
-- **Banco Tres:** `Read from CSV file` no ofrece Windows-1252 (las opciones son System default, ASCII, Unicode, Unicode big-endian y UTF-8) y «System default» cambia de un PC a otro. Por eso un `Run PowerShell script` pasa el archivo a UTF-8 en `trabajo\` nombrando la página de códigos 1252, y se lee esa copia con Separator Tab.
+- **Los tres bancos:** `Read text from file` con Encoding UTF-8 (sirve con y sin BOM, que es la marca de 3 bytes que algunos programas ponen al comienzo de un archivo UTF-8) lee el archivo entero como un solo texto. `Split text` lo parte en líneas y cada fila se parte con el separador de su banco (`;`, `,` o tabulador). Todo queda como texto; nada pasa por la configuración regional de Windows.
+- **Banco Tres:** viene en Windows-1252, y las acciones de PAD no ofrecen esa codificación por su nombre («System default» cambia de un PC a otro). Por eso, antes de leerlo, un `Run PowerShell script` deja en `trabajo\` una copia en UTF-8 nombrando la página de códigos 1252, y se lee esa copia.
 - Si después de leer aparece el carácter de reemplazo (U+FFFD), el archivo no venía en la codificación de su banco: va a cuarentena como `codificacion_invalida`.
 
 Cómo se normalizan los montos, las fechas y las referencias: `docs/reglas.md` §2.

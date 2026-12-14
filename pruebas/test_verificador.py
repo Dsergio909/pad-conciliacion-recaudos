@@ -40,9 +40,9 @@ def corrida_perfecta(tmp: Path, cfg: dict, escenario: str, id_corrida: str = ID)
     escribir(tmp / "salida" / f"cuarentena_{fecha}.csv", ["archivo", "motivo"],  # nombres con el ' de §5
              [dict(c, archivo=v.neutralizar_formula(c["archivo"])) for c in res.cuarentena])
     if escenario == "limpio":
-        escribir(tmp / "salida" / f"cuadre_trm_{fecha}.csv", ["desde", "hasta", "valor_api", "valor_cache",
-                                                             "diferencia"],
-                 [{"desde": "01/12/2026", "hasta": "01/12/2026", "valor_api": "3495,77", "valor_cache": "3495,77",
+        # Las 4 columnas que escribe Conciliar.txt; la fecha y el valor van como los manda la API.
+        escribir(tmp / "salida" / f"cuadre_trm_{fecha}.csv", ["vigenciadesde", "valor_api", "valor_cache", "diferencia"],
+                 [{"vigenciadesde": "2026-12-01T00:00:00.000", "valor_api": "3495.77", "valor_cache": "3495.77",
                    "diferencia": "0"}])
     (tmp / "cuarentena").mkdir(parents=True, exist_ok=True)
     for c in res.cuarentena:
@@ -125,9 +125,9 @@ class TestVerificador(unittest.TestCase):
 
     def test_detecta_cuadre_de_trm_distinto_de_cero(self):
         escribir(self.tmp / "salida" / f"cuadre_trm_{self.cfg['fecha_corte']}.csv",
-                 ["desde", "hasta", "valor_api", "valor_cache", "diferencia"],
-                 [{"desde": "01/12/2026", "hasta": "01/12/2026", "valor_api": "3495,77", "valor_cache": "3495,70",
-                   "diferencia": "0,07"}])
+                 ["vigenciadesde", "valor_api", "valor_cache", "diferencia"],
+                 [{"vigenciadesde": "2026-12-01T00:00:00.000", "valor_api": "3495.77", "valor_cache": "3495.70",
+                   "diferencia": "distinto"}])
         self.assertTrue(any("cuadre TRM" in d for d in self.verificar()))
 
     def test_excel_compara_numeros_aunque_cambie_el_formato(self):

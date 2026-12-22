@@ -44,6 +44,16 @@ def corrida_perfecta(tmp: Path, cfg: dict, escenario: str, id_corrida: str = ID)
         escribir(tmp / "salida" / f"cuadre_trm_{fecha}.csv", ["vigenciadesde", "valor_api", "valor_cache", "diferencia"],
                  [{"vigenciadesde": "2026-12-01T00:00:00.000", "valor_api": "3495.77", "valor_cache": "3495.77",
                    "diferencia": "0"}])
+    # trabajo\ queda como la escribe el flujo: texto partido por «;», sin comillas. Se reescribe en cada corrida.
+    (tmp / "trabajo").mkdir(parents=True, exist_ok=True)
+    movs = [[m["seq"], m["banco"], m["archivo"], m["linea"], "", "", m["id_transaccion"], m["referencia"], m["moneda"],
+             m["monto_texto"], m["monto_texto"], m["descripcion"]] for m in res.movimientos]
+    rech = [[r[c] for c in v.COLUMNAS_RECHAZOS] for r in res.rechazos]
+    for nombre, encabezado, filas in (("movimientos.csv", "seq;banco;archivo;linea;fecha;fecha_texto;id_transaccion;"
+                                       "referencia;moneda;monto;monto_texto;descripcion", movs),
+                                      ("rechazos.csv", ";".join(v.COLUMNAS_RECHAZOS), rech)):
+        texto = "\r\n".join([encabezado] + [";".join(map(str, f)) for f in filas]) + "\r\n"
+        (tmp / "trabajo" / nombre).write_bytes(b"\xef\xbb\xbf" + texto.encode("utf-8"))
     (tmp / "cuarentena").mkdir(parents=True, exist_ok=True)
     for c in res.cuarentena:
         if c["motivo"] != "archivo_bloqueado":
@@ -122,7 +132,8 @@ class TestVerificador(unittest.TestCase):
     def test_control_de_filas_cuadra_en_una_corrida_correcta(self):
         difs, linea = v.controlar_corrida(self.cfg, ID)
         self.assertEqual(difs, [])
-        self.assertEqual(linea, "CONTROL DE FILAS: 512 aceptadas, 512 conciliadas, 512 en el CSV de salida -> OK")
+        self.assertEqual(linea, "CONTROL DE FILAS: 512 aceptadas, 512 conciliadas, 512 en el CSV de salida, "
+                                "comparadas una por una -> OK")
 
     def test_control_de_filas_atrapa_las_que_el_sql_no_leyo(self):
         # Lo que dejaba una comilla al comienzo de una descripción: 512 aceptadas y solo 99 conciliadas.
@@ -133,15 +144,54 @@ class TestVerificador(unittest.TestCase):
         escribir(self.tmp / "control" / "bitacora.csv", v.COLUMNAS_BITACORA, [fila])
         escribir(self.tmp / "salida" / f"conciliacion_{self.cfg['fecha_corte']}.csv", v.COLUMNAS_SALIDA, filas)
         difs, linea = v.controlar_corrida(self.cfg)  # sin id: la última de la bitácora
-        self.assertEqual(difs, ["control de filas: 512 aceptadas y 99 conciliadas",
-                                "control de filas: 512 aceptadas y 99 en el CSV de salida"])
+        self.assertEqual(difs[:2], ["control de filas: 512 aceptadas y 99 conciliadas",
+                                    "control de filas: 512 aceptadas y 99 en el CSV de salida"])
+        self.assertEqual(len(difs), 3)
+        self.assertIn("aceptadas que no están en el CSV de salida: 413 (", difs[2])
         self.assertTrue(linea.endswith("NO CUADRA"))
 
     def test_control_de_filas_atrapa_un_csv_incompleto(self):
         escribir(self.tmp / "salida" / f"conciliacion_{self.cfg['fecha_corte']}.csv", v.COLUMNAS_SALIDA,
                  self.res.conciliacion[:-1])
+        ultima = self.res.conciliacion[-1]
         self.assertEqual(v.controlar_corrida(self.cfg)[0],
-                         ["control de filas: 512 aceptadas y 511 en el CSV de salida"])
+                         ["control de filas: 512 aceptadas y 511 en el CSV de salida",
+                          "control de filas: aceptadas que no están en el CSV de salida: 1 "
+                          f"({ultima['archivo']} línea {ultima['linea']})"])
+
+    def test_control_de_filas_atrapa_una_perdida_y_otra_repetida(self):
+        # Siguen siendo 512: contando no se ve. Por la clave (archivo y línea) sí.
+        filas = self.res.conciliacion
+        escribir(self.tmp / "salida" / f"conciliacion_{self.cfg['fecha_corte']}.csv", v.COLUMNAS_SALIDA,
+                 filas[:-1] + [filas[0]])
+        difs, linea = v.controlar_corrida(self.cfg)
+        donde = lambda r: f"{r['archivo']} línea {r['linea']}"
+        self.assertEqual(difs, [f"control de filas: repetidas en el CSV de salida: 1 ({donde(filas[0])})",
+                                "control de filas: aceptadas que no están en el CSV de salida: 1 "
+                                f"({donde(filas[-1])})"])
+        self.assertTrue(linea.startswith("CONTROL DE FILAS: 512 aceptadas, 512 conciliadas, 512 en el CSV"))
+        self.assertTrue(linea.endswith("NO CUADRA"))
+
+    def test_control_de_filas_atrapa_una_que_no_se_acepto(self):
+        filas = [dict(r) for r in self.res.conciliacion]
+        filas[5]["linea"] = "9999"
+        escribir(self.tmp / "salida" / f"conciliacion_{self.cfg['fecha_corte']}.csv", v.COLUMNAS_SALIDA, filas)
+        difs = v.controlar_corrida(self.cfg)[0]
+        self.assertEqual(len(difs), 2)
+        self.assertIn("línea 9999", difs[1])
+
+    def test_control_de_filas_no_dice_ok_si_no_puede_comparar(self):
+        (self.tmp / "trabajo" / "movimientos.csv").unlink()
+        difs, linea = v.controlar_corrida(self.cfg)
+        self.assertEqual(difs, ["control de filas: falta trabajo\\movimientos.csv, no se puede comparar una por una"])
+        self.assertTrue(linea.endswith("sin comparar una por una -> NO CUADRA"))
+
+    def test_control_de_filas_de_una_corrida_anterior_solo_cuenta(self):
+        # trabajo\ ya es de la corrida siguiente (en «repetido», vacía): no se puede usar para la anterior.
+        corrida_perfecta(self.tmp, self.cfg, "repetido")
+        self.assertEqual(v.controlar_corrida(self.cfg, "corrida-anterior"),
+                         ([], "CONTROL DE FILAS: 512 aceptadas, 512 conciliadas, 512 en el CSV de salida, "
+                              "sin comparar una por una -> OK"))
 
     def test_control_de_filas_sin_filas_nuevas_no_mira_el_csv_anterior(self):
         corrida_perfecta(self.tmp, self.cfg, "repetido")

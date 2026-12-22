@@ -15,8 +15,9 @@ Usos:
   py -3.12 verificar.py --comparar-sin-trm <archivo.csv>
         Compara la salida de sql/sin_trm.sql contra los rechazos «sin_trm» del oráculo.
   py -3.12 verificar.py --control-filas [--id-corrida <GUID>]
-        Revisa que las filas aceptadas sean las mismas que salieron conciliadas. No usa el oráculo, así que
-        sirve con cualquier extracto. Sin --id-corrida mira la última corrida de la bitácora.
+        Revisa que las filas aceptadas sean las mismas que quedaron en el CSV de salida, una por una (archivo
+        y línea), y que cuadren con lo conciliado en la bitácora. No mira si el estado de cada pago está bien.
+        No usa el oráculo, así que sirve con cualquier extracto. Sin --id-corrida mira la última corrida.
   Con --bordes, las dos comparaciones usan los casos borde en vez de los datos de ejemplo.
 
 Solo biblioteca estándar. Python 3.12.
@@ -35,6 +36,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -548,11 +550,30 @@ def verificar_corrida(escenario: str, id_corrida: str, cfg: dict,
 ESTADOS_BITACORA = ["exactas", "parciales", "sobrepagos", "sin_referencia", "duplicados"]
 
 
-def control_de_filas(fila_bit: dict, filas_csv: list[dict] | None) -> tuple[list[str], str]:
+def claves_aceptadas(trabajo: Path) -> list[tuple[str, str]] | None:
+    """(archivo, línea) de cada fila que aceptó la última corrida, según la carpeta trabajo\\.
+
+    Son las de movimientos.csv menos las que Conciliar rechazó por no tener TRM (sin_trm en rechazos.csv).
+    Cada renglón se parte por «;» y nada más, como lo escribe el flujo: una comilla no cambia nada.
+    """
+    def renglones(nombre: str) -> list[list[str]]:
+        ruta = trabajo / nombre
+        texto = ruta.read_text(encoding="utf-8-sig") if ruta.exists() else ""
+        return [r.split(";") for r in texto.split("\n")[1:] if r.strip()]
+    if not (trabajo / "movimientos.csv").exists():
+        return None
+    sin_trm = {(r[1], r[2]) for r in renglones("rechazos.csv") if r[-1].strip() == "sin_trm"}
+    return [(r[2], r[3]) for r in renglones("movimientos.csv") if (r[2], r[3]) not in sin_trm]
+
+
+def control_de_filas(fila_bit: dict, filas_csv: list[dict] | None,
+                     claves: list[tuple[str, str]] | None = None) -> tuple[list[str], str]:
     """Filas aceptadas = filas conciliadas. Devuelve (diferencias, línea para mostrar).
 
     No usa el oráculo ni los datos de ejemplo: solo lo que dejó la corrida. Atrapa el caso en que el SQL
     lee menos filas de las que Leer_y_validar escribió (le pasó con una comilla en una descripción).
+    claves son las de claves_aceptadas(): con ellas se compara fila por fila, y así se ve también una fila
+    que se pierde mientras otra sale dos veces. Sin ellas solo se cuenta y se buscan filas repetidas.
     Con 0 aceptadas el flujo no concilia y el CSV que haya es de una corrida anterior: no se mira.
     """
     aceptadas = int(fila_bit.get("filas_aceptadas") or 0)
@@ -566,6 +587,18 @@ def control_de_filas(fila_bit: dict, filas_csv: list[dict] | None) -> tuple[list
         if en_csv != aceptadas:
             difs.append(f"control de filas: {aceptadas} aceptadas y {en_csv} en el CSV de salida")
         linea += f", {en_csv} en el CSV de salida"
+        salieron = Counter((r.get("archivo", ""), r.get("linea", "")) for r in filas_csv or [])
+        grupos = [("repetidas en el CSV de salida", [k for k, n in salieron.items() if n > 1])]
+        if claves is not None:
+            grupos += [("aceptadas que no están en el CSV de salida", sorted(set(claves) - set(salieron))),
+                       ("en el CSV de salida sin haber sido aceptadas", sorted(set(salieron) - set(claves)))]
+            linea += ", comparadas una por una"
+        else:
+            linea += ", sin comparar una por una"
+        for que, cuales in grupos:
+            if cuales:
+                muestra = ", ".join(f"{a} línea {n}" for a, n in cuales[:3]) + (", …" if len(cuales) > 3 else "")
+                difs.append(f"control de filas: {que}: {len(cuales)} ({muestra})")
     return difs, f"{linea} -> {'OK' if not difs else 'NO CUADRA'}"
 
 
@@ -573,13 +606,20 @@ def controlar_corrida(cfg: dict, id_corrida: str | None = None) -> tuple[list[st
     """El control de filas sobre lo que hay en raiz_demo: la corrida pedida o la última de la bitácora."""
     raiz = Path(cfg["raiz_demo"])
     ruta_bit = raiz / "control" / "bitacora.csv"
-    filas = [r for r in (leer_csv(ruta_bit) if ruta_bit.exists() else [])
-             if id_corrida is None or r["id_corrida"] == id_corrida]
+    todas = leer_csv(ruta_bit) if ruta_bit.exists() else []
+    filas = [r for r in todas if id_corrida is None or r["id_corrida"] == id_corrida]
     if not filas:
         texto = "control de filas: no hay esa corrida en la bitácora"
         return [texto], texto
     ruta_csv = raiz / "salida" / f"conciliacion_{cfg['fecha_corte']}.csv"
-    return control_de_filas(filas[-1], leer_csv(ruta_csv) if ruta_csv.exists() else None)
+    # trabajo\ guarda solo la última corrida: si se pide una anterior, no hay con qué comparar fila por fila.
+    ultima = filas[-1] is todas[-1]
+    claves = claves_aceptadas(raiz / "trabajo") if ultima else None
+    difs, linea = control_de_filas(filas[-1], leer_csv(ruta_csv) if ruta_csv.exists() else None, claves)
+    if ultima and claves is None and int(filas[-1].get("filas_aceptadas") or 0):
+        difs.append("control de filas: falta trabajo\\movimientos.csv, no se puede comparar una por una")
+        linea = linea.replace("-> OK", "-> NO CUADRA")
+    return difs, linea
 
 
 def escribir_informe(escenario: str, id_corrida: str, difs: list[str], conteos: dict, fecha: str,
@@ -703,7 +743,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--comparar-sin-trm", type=Path,
                    help="compara la salida de sql/sin_trm.sql contra los rechazos sin_trm del oráculo")
     p.add_argument("--control-filas", action="store_true",
-                   help="filas aceptadas = filas conciliadas en la última corrida (o en la de --id-corrida)")
+                   help="filas aceptadas = filas del CSV de salida, una por una, en la última corrida (o en la de --id-corrida)")
     p.add_argument("--bordes", action="store_true",
                    help="con --intermedios o --comparar-*: los casos borde en vez de los datos de ejemplo")
     a = p.parse_args(argv)

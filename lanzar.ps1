@@ -2,6 +2,7 @@
 .SYNOPSIS
   Corre el flujo PAD_Conciliacion_Recaudos de punta a punta y lo verifica.
 
+  0. Revisa la cartera: si un renglón tiene un número impar de comillas, dice cuál y no sigue.
   1. preparar_demo.ps1 deja la carpeta de ejecución en un estado conocido.
   2. Crea un GUID y lo escribe en control\corrida.txt (el flujo lo lee de ahí: no usa variables de entrada).
   3. Lanza el flujo con la URL de Microsoft:
@@ -18,7 +19,8 @@
   Se deja ENCENDIDO a propósito (Microsoft advierte que apagarlo es un riesgo): hay que pulsar «Ejecutar».
 
   Códigos de salida: 0 verificado sin diferencias · 1 hubo diferencias · 3 PAD no está instalado completo
-                     · 4 se acabó el tiempo de espera · 5 preparado sin lanzar (-SinLanzar).
+                     · 4 se acabó el tiempo de espera · 5 preparado sin lanzar (-SinLanzar)
+                     · 6 la cartera tiene una comilla suelta (no se preparó ni se lanzó nada).
 #>
 param(
     [ValidateSet('limpio', 'repetido', 'fallas')]
@@ -35,6 +37,20 @@ $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
 if (-not $Config) { $Config = Join-Path $repo 'config.txt' }
 $utf8 = New-Object System.Text.UTF8Encoding $false
+
+# ---- Freno: una comilla suelta en la cartera puede hacer que el SQL pierda facturas sin dar error ----
+# Se revisa el archivo del que preparar_demo.ps1 saca la copia que lee el flujo. verificar.py revisa lo mismo al final.
+$avisoComilla = 'tiene una comilla suelta (un número impar de comillas). Quítala, o deja el nombre entre comillas y con la de adentro doble: "Tubos 2"" y codos". Después vuelve a correr.'
+$cartera = 'datos\ejemplo\cartera\cartera_abierta.csv'
+$n = 0; $malas = 0
+foreach ($renglon in [IO.File]::ReadAllLines((Join-Path $repo $cartera), [Text.Encoding]::UTF8)) {
+    $n++
+    if (($renglon.Split('"').Count - 1) % 2) { $malas++; Write-Output "CARTERA: $cartera, línea ${n}: $avisoComilla" }
+}
+if ($malas) {
+    Write-Output 'LANZAR: no se preparó ni se lanzó nada (cartera con comillas sueltas).'
+    exit 6
+}
 
 & (Join-Path $repo 'herramientas\preparar_demo.ps1') -Escenario $Escenario -Config $Config
 $cfg = [IO.File]::ReadAllText($Config, [Text.Encoding]::UTF8)

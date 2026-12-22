@@ -7,6 +7,8 @@
   - Si PAD no está completo, lanzar.ps1 sale con código 3 y un mensaje claro (no se queda esperando).
   - Escenario fallas: deja control\config_escenario.txt con la URL inválida; limpio la quita.
   - Escenario repetido: no borra lo que ya estaba (la huella de una corrida anterior se conserva).
+  - Cartera con una comilla suelta: sale con código 6, dice la línea y no prepara nada. Limpia, con un «;»
+    entre comillas o con comillas dobles escapadas: sigue.
   - El bloqueo exclusivo funciona: con el FileStream abierto, Get-FileHash falla en OTRO proceso
     (como le pasaría al Run PowerShell script de PAD) y, al soltarlo, funciona.
 
@@ -56,7 +58,36 @@ try {
     Anotar 'fallas deja la URL de TRM inválida' ((Test-Path $esc) -and ((Get-Content $esc -Raw) -match 'url_trm=https://trm\.invalid/'))
     Anotar 'fallas borra las huellas (empieza limpio)' (-not (Test-Path $huella))
 
-    # 4. bloqueo exclusivo
+    # 4. freno de la cartera: en una copia del repo, porque lanzar.ps1 lee la cartera de datos\ejemplo
+    $repo2 = Join-Path $tmp 'repo'
+    foreach ($c in 'herramientas', 'sql', 'datos') { New-Item -ItemType Directory -Force -Path (Join-Path $repo2 $c) | Out-Null }
+    Copy-Item (Join-Path $repo 'lanzar.ps1'), (Join-Path $repo 'config.fallas.txt') $repo2
+    Copy-Item (Join-Path $repo 'herramientas\preparar_demo.ps1') (Join-Path $repo2 'herramientas')
+    Copy-Item (Join-Path $repo 'sql\schema.ini') (Join-Path $repo2 'sql')
+    Copy-Item (Join-Path $repo 'datos\ejemplo') (Join-Path $repo2 'datos') -Recurse
+    $rutaCartera = Join-Path $repo2 'datos\ejemplo\cartera\cartera_abierta.csv'
+    $buena = [IO.File]::ReadAllLines($rutaCartera, [Text.Encoding]::UTF8)
+    $casos = [ordered]@{
+        'cartera limpia: sigue' = @($null, 3)
+        'comilla suelta: no lanza, código 6 y dice la línea' = @('Tubos 2" y codos (ficticia)', 6)
+        'nombre con ; entre comillas: sigue' = @('"Uno; Dos (ficticia)"', 3)
+        'comillas dobles escapadas: sigue' = @('"Ferretería ""La Uno"" (ficticia)"', 3)
+    }
+    $i = 0
+    foreach ($caso in $casos.Keys) {
+        $nombre, $espera = $casos[$caso]; $i++
+        $filas = @($buena)
+        if ($nombre) { $p = $filas[152].Split(';'); $p[1] = $nombre; $filas[152] = $p -join ';' }   # línea 153 del archivo
+        [IO.File]::WriteAllLines($rutaCartera, $filas, (New-Object System.Text.UTF8Encoding $true))
+        $raizCaso = Join-Path $tmp "demo_cartera_$i"; $cfgCaso = Join-Path $tmp "config_cartera_$i.txt"
+        [IO.File]::WriteAllText($cfgCaso, "repo=$repo2`r`nraiz_demo=$raizCaso`r`n", (New-Object System.Text.UTF8Encoding $false))
+        $txt = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo2 'lanzar.ps1') -Escenario limpio -Config $cfgCaso -SinLanzar -SimularSinPAD) -join "`n"
+        $cod = $LASTEXITCODE
+        $freno = ($txt -match 'cartera_abierta\.csv, l.nea 153: tiene una comilla suelta') -and ($txt -match 'no se prepar. ni se lanz. nada') -and -not (Test-Path $raizCaso)
+        Anotar $caso (($cod -eq $espera) -and ($freno -eq ($espera -eq 6)))
+    }
+
+    # 5. bloqueo exclusivo
     $archivo = Join-Path $raiz 'entrada\BANCO_DOS_FICTICIO_20261204.csv'
     $fs = [IO.File]::Open($archivo, 'Open', 'Read', 'None')
     try {

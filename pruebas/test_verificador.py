@@ -1,6 +1,8 @@
 """verificar.py aprueba una corrida correcta y DETECTA las diferencias sembradas (no aprueba todo)."""
+import contextlib
 import csv
 import importlib.util
+import io
 import re
 import shutil
 import sys
@@ -17,6 +19,7 @@ sys.path.insert(0, str(RAIZ))
 import verificar as v  # noqa: E402
 
 ID = "00000000-0000-0000-0000-000000000001"
+CARTERA = RAIZ / "datos" / "ejemplo" / "cartera" / "cartera_abierta.csv"
 
 
 def escribir(ruta: Path, columnas: list[str], filas: list[dict]) -> None:
@@ -54,6 +57,7 @@ def corrida_perfecta(tmp: Path, cfg: dict, escenario: str, id_corrida: str = ID)
                                       ("rechazos.csv", ";".join(v.COLUMNAS_RECHAZOS), rech)):
         texto = "\r\n".join([encabezado] + [";".join(map(str, f)) for f in filas]) + "\r\n"
         (tmp / "trabajo" / nombre).write_bytes(b"\xef\xbb\xbf" + texto.encode("utf-8"))
+    shutil.copyfile(CARTERA, tmp / "trabajo" / "cartera_abierta.csv")
     (tmp / "cuarentena").mkdir(parents=True, exist_ok=True)
     for c in res.cuarentena:
         if c["motivo"] != "archivo_bloqueado":
@@ -198,6 +202,47 @@ class TestVerificador(unittest.TestCase):
         self.assertEqual(v.controlar_corrida(self.cfg, ID),
                          ([], "CONTROL DE FILAS: 0 aceptadas, 0 conciliadas -> OK"))
         self.assertTrue(v.controlar_corrida(self.cfg, "no-existe")[0])
+
+    def con_cliente(self, *nombres):
+        """Cambia el cliente de las líneas 153, 154… en la copia de la cartera que leyó el SQL."""
+        ruta = self.tmp / "trabajo" / "cartera_abierta.csv"
+        filas = CARTERA.read_text(encoding="utf-8-sig").split("\n")
+        for i, nombre in enumerate(nombres, start=152):
+            campos = filas[i].split(";")
+            filas[i] = ";".join([campos[0], nombre] + campos[2:])
+        ruta.write_text("\n".join(filas), encoding="utf-8-sig", newline="")
+
+    def test_cartera_limpia_no_tiene_comillas_sueltas(self):
+        self.assertEqual(v.lineas_con_comilla_suelta(CARTERA), [])
+        self.assertEqual(v.controlar_corrida(self.cfg)[0], [])
+
+    def test_cartera_con_comilla_suelta_falla_aunque_las_filas_cuadren(self):
+        # El caso silencioso: el SQL pierde facturas, pero salen las 512 filas.
+        self.con_cliente('"Tornillería sin cerrar (ficticia)', "Ferretería (ficticia)", 'Tubos 2" y codos (ficticia)')
+        difs, linea = v.controlar_corrida(self.cfg)
+        self.assertEqual(difs, [f"CARTERA: cartera\\cartera_abierta.csv, línea {n}: {v.AVISO_COMILLA}" for n in (153, 155)])
+        self.assertTrue(linea.endswith("comparadas una por una -> FALLA: revisa la cartera"))
+
+    def test_cartera_con_punto_y_coma_entre_comillas_pasa(self):
+        self.con_cliente('"Uno; Dos (ficticia)"')
+        self.assertEqual(v.controlar_corrida(self.cfg)[0], [])
+
+    def test_cartera_con_comillas_dobles_escapadas_pasa(self):
+        self.con_cliente('"Ferretería ""La Uno"" (ficticia)"', '"Tubos 2"" y codos (ficticia)"')
+        self.assertEqual(v.controlar_corrida(self.cfg)[0], [])
+
+    def test_control_filas_muestra_el_aviso_de_la_cartera_y_sale_con_1(self):
+        self.con_cliente('Tubos 2" y codos (ficticia)')
+        config = self.tmp / "config.txt"
+        config.write_text((RAIZ / "config.ejemplo.txt").read_text(encoding="utf-8").replace("{REPO}\\demo", str(self.tmp)),
+                          encoding="utf-8")
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            self.assertEqual(v.main(["--config", str(config), "--control-filas"]), 1)
+        self.assertIn(f"línea 153: {v.AVISO_COMILLA}", salida.getvalue())
+
+    def test_lanzar_usa_el_mismo_aviso(self):
+        self.assertIn(f"'{v.AVISO_COMILLA}'", (RAIZ / "lanzar.ps1").read_text(encoding="utf-8-sig"))
 
     def test_detecta_dos_filas_de_la_misma_corrida(self):
         escribir(self.tmp / "control" / "bitacora.csv", v.COLUMNAS_BITACORA, [self.bitacora, self.bitacora])

@@ -16,7 +16,8 @@ Usos:
         Compara la salida de sql/sin_trm.sql contra los rechazos «sin_trm» del oráculo.
   py -3.12 verificar.py --control-filas [--id-corrida <GUID>]
         Revisa que las filas aceptadas sean las mismas que quedaron en el CSV de salida, una por una (archivo
-        y línea), y que cuadren con lo conciliado en la bitácora. No mira si el estado de cada pago está bien.
+        y línea), y que cuadren con lo conciliado en la bitácora. También falla si la cartera tiene una comilla
+        suelta, y dice en qué línea. No mira si el estado de cada pago está bien.
         No usa el oráculo, así que sirve con cualquier extracto. Sin --id-corrida mira la última corrida.
   Con --bordes, las dos comparaciones usan los casos borde en vez de los datos de ejemplo.
 
@@ -547,6 +548,22 @@ def verificar_corrida(escenario: str, id_corrida: str, cfg: dict,
     return difs, conteos
 
 
+# lanzar.ps1 usa la misma frase antes de abrir el flujo (pruebas/test_verificador.py revisa que sea igual).
+AVISO_COMILLA = ('tiene una comilla suelta (un número impar de comillas). Quítala, o deja el nombre entre comillas y con la '
+                 'de adentro doble: "Tubos 2"" y codos". Después vuelve a correr.')
+
+
+def lineas_con_comilla_suelta(ruta: Path) -> list[int]:
+    """Líneas de la cartera (el encabezado es la 1) con un número impar de comillas.
+
+    La cartera se lee como un CSV normal: una comilla sin pareja puede tragarse las facturas de abajo sin dar
+    error, y ahí salen todas las filas aceptadas. Un nombre con «;» entre comillas o con "" adentro da par.
+    Un par mal puesto (Ferretería "La Uno") no se ve aquí: con ese salen menos filas y lo ve el control de filas.
+    """
+    with ruta.open(encoding="utf-8-sig", errors="replace") as f:
+        return [n for n, renglon in enumerate(f, start=1) if renglon.count('"') % 2]
+
+
 ESTADOS_BITACORA = ["exactas", "parciales", "sobrepagos", "sin_referencia", "duplicados"]
 
 
@@ -619,6 +636,17 @@ def controlar_corrida(cfg: dict, id_corrida: str | None = None) -> tuple[list[st
     if ultima and claves is None and int(filas[-1].get("filas_aceptadas") or 0):
         difs.append("control de filas: falta trabajo\\movimientos.csv, no se puede comparar una por una")
         linea = linea.replace("-> OK", "-> NO CUADRA")
+    if ultima and int(filas[-1].get("filas_aceptadas") or 0):
+        # Se mira la copia que leyó el SQL (trabajo), pero el archivo que hay que corregir es el de la carpeta cartera.
+        copia = raiz / "trabajo" / "cartera_abierta.csv"
+        if copia.exists():
+            avisos = [f"CARTERA: cartera\\cartera_abierta.csv, línea {n}: {AVISO_COMILLA}"
+                      for n in lineas_con_comilla_suelta(copia)]
+        else:
+            avisos = ["CARTERA: falta trabajo\\cartera_abierta.csv, no se puede revisar si tiene comillas sueltas"]
+        if avisos:
+            difs = avisos + difs
+            linea = linea.replace("-> OK", "-> FALLA: revisa la cartera")
     return difs, linea
 
 
@@ -772,6 +800,8 @@ def main(argv: list[str] | None = None) -> int:
     raiz = Path(cfg["raiz_demo"])
     if a.control_filas:
         difs, linea = controlar_corrida(cfg, a.id_corrida)
+        for d in difs[:30]:
+            print(d)
         print(linea)
         return 0 if not difs else 1
     if not (a.escenario and a.id_corrida):

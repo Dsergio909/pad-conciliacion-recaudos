@@ -233,9 +233,9 @@ La corrida `limpio` del 12-dic-2026 (PAD 11.2611.215.0, Windows en español de C
 
 Con estos cambios el flujo corrió en PAD 11.2611.215.0 en los tres escenarios y `verificar.py` dio 0 diferencias en cada uno (cifras en el README). Se pegó con los subflujos llamados `Subflow_1` a `Subflow_4`, no con los nombres de `flujo/robin/` (detalle en el README, «Sin comprobar»).
 
-## Cambios después de la corrida del 14-dic-2026 (sin comprobar en Power Automate)
+## Cambios después de la corrida del 14-dic-2026
 
-Salieron de una revisión del código. Ninguno cambia el resultado de los tres escenarios (sus datos no tocan estos casos), pero `Leer_y_validar` y `Publicar` hay que volver a pegarlos y correr los tres escenarios para darlos por comprobados.
+Salieron de una revisión del código. Se pegaron y corrieron el 22-dic-2026 en PAD 11.2612.152.0: 0 diferencias en los tres escenarios. Eso comprueba que PAD acepta el texto nuevo y que no dañó lo demás. No comprueba los casos nuevos, porque los datos de los tres escenarios no los tocan.
 
 - Leer_y_validar 4.8: un archivo que queda `archivo_bloqueado` al leerlo (lo bloquearon entre Preparar y la lectura) ya no se intenta mover a `cuarentena\`; antes, el error de `Move file(s)` tumbaba la corrida.
 - Leer_y_validar 4.7: un encabezado con `;` en Banco Dos o Tres va a `encabezados_distintos`, como en `verificar.py`. Y `verificar.py` compara el encabezado sin espacios en los extremos, como el `Trim text` del flujo.
@@ -243,7 +243,7 @@ Salieron de una revisión del código. Ninguno cambia el resultado de los tres e
 
 ## Lo que falta comprobar en la fase B
 
-La lista es de antes de la corrida del 14-dic-2026. Esa corrida (0 diferencias en los tres escenarios) cubre el pegado de los subflujos, que el SQL lea `movimientos.csv` y la TRM leída con regex (de la API y del caché). No cubre los formatos de fecha con `\/` y `\:`: el `Main` que corrió tenía el formato sin barras (ver README, «Sin comprobar»). Siguen sin comprobar los puntos que no se ven en las cifras, como `Handle flow terminating errors` marcado a mano y el aspecto del Excel y del HTML.
+La lista es de antes de la corrida del 14-dic-2026. Esa corrida (0 diferencias en los tres escenarios) cubre el pegado de los subflujos, que el SQL lea `movimientos.csv` y la TRM leída con regex (de la API y del caché). No cubre los formatos de fecha con `\/` y `\:`: el `Main` que corrió tenía el formato sin barras (ver README, «Sin comprobar»). La corrida del 22-dic-2026 cubre lo mismo con el texto de hoy. Sigue sin comprobar que `Handle flow terminating errors`, marcado a mano, atrape un error.
 
 - Que PAD acepte el texto de `flujo/robin/` pegado (empezar por `prueba_minima.txt`, ver `GUIA_PEGAR.md`), y que el texto que devuelve al copiar sea el mismo.
 - Que `trabajo\movimientos.csv` escrito por `Write text to file` (Encoding UTF-8) lo lea bien el SQL. Fuera de PAD se probó con UTF-8 con BOM, y en la corrida del 12-dic-2026 PAD lo escribió con BOM (`EF BB BF`); que el SQL lo lea dentro de PAD sigue **sin comprobar** (esa corrida falló antes del SQL).

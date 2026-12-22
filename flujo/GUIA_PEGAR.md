@@ -48,3 +48,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\lanzar.ps1 -Escenario limp
 ```
 
 Después con `-Escenario repetido` y con `-Escenario fallas`. El lanzador abre el flujo, espera la fila de la bitácora y corre el verificador. La última línea que imprime cada corrida (`VERIFICACION <escenario>: N diferencias`) dice el resultado; el detalle queda en `resultados\verificacion_<fecha>_<escenario>.md`.
+
+Corre `lanzar.ps1` en una ventana de PowerShell abierta, no en segundo plano. El 22-dic-2026, lanzado en segundo plano, el flujo terminó bien pero `verificar.py` se quedó trabado. Si pasa, corre el verificador aparte; tarda unos 2 segundos:
+
+```
+py -3.12 verificar.py --config config.txt --escenario limpio --id-corrida <id de demo\control\corrida.txt>
+```
+
+## Paso 4. Comprobar que se pegó lo nuevo
+
+Que una corrida dé 0 diferencias no prueba que se pegó el texto nuevo: si el pegado no entró, corre el viejo. Power Automate guarda lo que ejecutó en `%LOCALAPPDATA%\Microsoft\Power Automate Desktop\Console\Workspace\<flujo>\<id>\script.robin`. Compara ahí cada bloque `FUNCTION` con su archivo de `flujo/robin/`, sin contar las sangrías.

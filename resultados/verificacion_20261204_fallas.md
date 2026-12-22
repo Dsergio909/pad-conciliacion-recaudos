@@ -1,7 +1,7 @@
 # Verificación del escenario «fallas»
 
-- Corrida: `c36c98d7-54c7-48e5-b952-fb8338071b33`
-- Verificado: 2026-12-14T13:48:15-05:00
+- Corrida: `2d93fcfa-6636-430f-b055-c950e2d6cd73`
+- Verificado: 2026-12-22T10:20:10-05:00
 - Diferencias: **0**
 
 ## Conteos esperados

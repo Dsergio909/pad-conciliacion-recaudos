@@ -83,7 +83,7 @@ Nada de mediana ni de funciones que Jet SQL no tenga. Si un día hace falta una 
 | `estado` | `OK`, `OK_CON_AVISOS` (hubo cuarentena, repetidos, TRM de caché o filas `sin_trm`) o `FALLO` |
 | `error` | Motivos de cuarentena, o el mensaje de `Get last error` si la corrida falló |
 
-Si la corrida no lee ningún archivo (escenario `repetido`), no se reescriben la conciliación, los rechazos ni el Excel, y `trm_origen` queda vacío porque no se concilia nada: la bitácora anota la corrida con 0 filas. `salida\cuarentena_<fecha>.csv` sí se reescribe, porque es la de esa corrida.
+Si la corrida no lee ningún archivo (escenario `repetido`), no se reescriben la conciliación, los rechazos, el Excel ni el resumen HTML (queda el de la corrida anterior), y `trm_origen` queda vacío porque no se concilia nada: la bitácora anota la corrida con 0 filas. `salida\cuarentena_<fecha>.csv` sí se reescribe, porque es la de esa corrida.
 
 ## 5. Textos de los extractos que parecen una fórmula
 

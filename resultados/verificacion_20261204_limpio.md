@@ -1,7 +1,7 @@
 # Verificación del escenario «limpio»
 
-- Corrida: `4e6148d1-9903-48d8-8d9d-6fb00e3e69c3`
-- Verificado: 2026-12-14T13:44:04-05:00
+- Corrida: `8c464d68-3df1-4b7f-95f5-c592eb88fd3a`
+- Verificado: 2026-12-22T10:17:48-05:00
 - Diferencias: **0**
 
 ## Conteos esperados

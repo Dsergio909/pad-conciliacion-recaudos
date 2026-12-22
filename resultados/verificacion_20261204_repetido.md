@@ -1,7 +1,7 @@
 # Verificación del escenario «repetido»
 
-- Corrida: `a07170af-c881-469e-ae96-a3924987caa4`
-- Verificado: 2026-12-14T13:46:46-05:00
+- Corrida: `d5758bbc-b5ac-4410-a631-090b7338babe`
+- Verificado: 2026-12-22T10:19:13-05:00
 - Diferencias: **0**
 
 ## Conteos esperados

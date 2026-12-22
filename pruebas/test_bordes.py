@@ -2,6 +2,7 @@
 bancos, ids vacíos, montos ambiguos, codificación y TRM que falta. Los mismos casos borde corren por el SQL
 en herramientas/probar_sql.ps1 (verificar.py --bordes)."""
 import datetime as dt
+import re
 import shutil
 import sys
 import tempfile
@@ -84,6 +85,10 @@ class TestBordes(unittest.TestCase):
         # Dígitos que no son 0-9 (arábigo y de ancho completo): no son un número con signo.
         self.assertEqual(ver("BANCO_DOS_BORDE_A.csv", 8), ("B-6", "'-٣"))
         self.assertEqual(ver("BANCO_TRES_BORDE_A.csv", 9), ("", "'+１"))
+        # Las comillas quedan tal cual: son parte del texto.
+        self.assertEqual(ver("BANCO_UNO_BORDE_B.csv", 7), ("B-6", '"Comilla sin cerrar (ficticio)'))
+        self.assertEqual(ver("BANCO_TRES_BORDE_A.csv", 10), ("", '"Entre comillas (ficticio)"'))
+        self.assertEqual(ver("BANCO_DOS_BORDE_B.csv", 12), ("B-11", 'Tubo de 2" (ficticio)'))
 
     def test_regla_de_formulas(self):
         casos = {"=1+1": "'=1+1", "+57 300": "'+57 300", "-cmd": "'-cmd", "@SUMA": "'@SUMA", "\tx": "'\tx",
@@ -161,6 +166,32 @@ class TestArchivosBorde(unittest.TestCase):
         res = self.simular()
         self.assertEqual([(r["linea"], r["motivo"]) for r in res.rechazos], [("1", "sin_trm")])
         self.assertEqual([(r["linea"], r["estado"]) for r in res.conciliacion], [("2", "SIN_REFERENCIA")])
+
+    def test_una_comilla_sin_cerrar_no_se_traga_las_filas_de_abajo(self):
+        # El flujo parte cada fila por el separador. Antes, el oráculo leía la comilla como en un CSV de Excel y
+        # juntaba todo lo que seguía en un solo campo; el SQL hacía lo mismo (99 de 512 filas en la muestra).
+        cab = ";".join(v.FORMATOS["BANCO_UNO"][2])
+        filas = [f'01/12/2026;150.000,00;COP;;U-{n};{"" if n != 2 else chr(34)}Pago {n};FICTICIO' for n in range(1, 6)]
+        (self.tmp / "BANCO_UNO_FICTICIO_X.csv").write_bytes(("\r\n".join([cab] + filas) + "\r\n").encode("utf-8"))
+        res = self.simular()
+        self.assertEqual((res.filas_leidas, len(res.conciliacion), res.rechazos), (5, 5, []))
+        self.assertEqual(res.conciliacion[1]["descripcion"], '"Pago 2')
+
+    def test_los_archivos_para_el_sql_llevan_la_comilla_tal_cual(self):
+        # Leer_y_validar escribe movimientos.csv con «Write text to file»: sin comillas alrededor ni dobladas.
+        v.escribir_intermedios(self.tmp / "trabajo", self.cfg, bordes=True)
+        lineas = (self.tmp / "trabajo" / "movimientos.csv").read_text(encoding="utf-8-sig").splitlines()
+        self.assertEqual(len(lineas), 13)  # encabezado y 12 movimientos
+        self.assertTrue(lineas[7].endswith(';"Comilla sin cerrar (ficticio)'), lineas[7])
+
+    def test_schema_ini_no_trata_la_comilla_como_delimitador(self):
+        # El SQL solo corre en Windows (herramientas/probar_sql.ps1); esto vigila el schema.ini en cualquier parte.
+        secciones = dict(re.findall(r"\[([^\]]+)\]([^\[]*)", (RAIZ / "sql" / "schema.ini").read_text(encoding="ascii")))
+        self.assertEqual(set(secciones), {"movimientos.csv", "trm.csv", "cartera_abierta.csv"})
+        for tabla in ("movimientos.csv", "trm.csv"):  # los escribe el flujo, sin comillas
+            self.assertIn("TextDelimiter=none", secciones[tabla].split(), tabla)
+        # La cartera viene de afuera: un CSV normal, donde "Uno; Dos" entre comillas es un solo campo.
+        self.assertNotIn("TextDelimiter", secciones["cartera_abierta.csv"])
 
     def test_nombre_de_archivo_que_parece_formula_llega_a_la_cuarentena(self):
         # Get files in folder (*.csv) lo lista y Leer_y_validar lo manda a cuarentena con su nombre: por eso el

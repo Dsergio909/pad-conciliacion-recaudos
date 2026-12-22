@@ -16,6 +16,7 @@ Los tres bancos son inventados. Cada uno manda su extracto diario con un formato
 ## Cómo se lee cada uno en Power Automate for desktop
 
 - **Los tres bancos:** `Read text from file` con Encoding UTF-8 (sirve con y sin BOM, que es la marca de 3 bytes que algunos programas ponen al comienzo de un archivo UTF-8) lee el archivo entero como un solo texto. `Split text` lo parte en líneas y cada fila se parte con el separador de su banco (`;`, `,` o tabulador). Todo queda como texto; nada pasa por la configuración regional de Windows.
+- **Comillas:** no significan nada especial. Una descripción como `"Pago sin cerrar` o `Tubo de 2"` se lee y sale igual. Un banco que encierre entre comillas un campo con su separador adentro (`"Pago, factura"` en Banco Dos) no cumple el formato: esa fila queda con una columna de más y se rechaza como `fila_mal_formada`.
 - **Banco Tres:** viene en Windows-1252, y las acciones de PAD no ofrecen esa codificación por su nombre («System default» cambia de un PC a otro). Por eso, antes de leerlo, un `Run PowerShell script` deja en `trabajo\` una copia en UTF-8 nombrando la página de códigos 1252, y se lee esa copia.
 - Si después de leer aparece el carácter de reemplazo (U+FFFD), el archivo no venía en la codificación de su banco: va a cuarentena como `codificacion_invalida`.
 

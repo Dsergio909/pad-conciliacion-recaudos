@@ -119,6 +119,36 @@ class TestVerificador(unittest.TestCase):
         self.assertEqual(len(difs), 1)
         self.assertIn("exactas", difs[0])
 
+    def test_control_de_filas_cuadra_en_una_corrida_correcta(self):
+        difs, linea = v.controlar_corrida(self.cfg, ID)
+        self.assertEqual(difs, [])
+        self.assertEqual(linea, "CONTROL DE FILAS: 512 aceptadas, 512 conciliadas, 512 en el CSV de salida -> OK")
+
+    def test_control_de_filas_atrapa_las_que_el_sql_no_leyo(self):
+        # Lo que dejaba una comilla al comienzo de una descripción: 512 aceptadas y solo 99 conciliadas.
+        filas = self.res.conciliacion[:99]
+        c = lambda e: str(sum(1 for r in filas if r["estado"] == e))
+        fila = dict(self.bitacora, exactas=c("EXACTA"), parciales=c("PARCIAL"), sobrepagos=c("SOBREPAGO"),
+                    sin_referencia=c("SIN_REFERENCIA"), duplicados=c("DUPLICADO"))
+        escribir(self.tmp / "control" / "bitacora.csv", v.COLUMNAS_BITACORA, [fila])
+        escribir(self.tmp / "salida" / f"conciliacion_{self.cfg['fecha_corte']}.csv", v.COLUMNAS_SALIDA, filas)
+        difs, linea = v.controlar_corrida(self.cfg)  # sin id: la última de la bitácora
+        self.assertEqual(difs, ["control de filas: 512 aceptadas y 99 conciliadas",
+                                "control de filas: 512 aceptadas y 99 en el CSV de salida"])
+        self.assertTrue(linea.endswith("NO CUADRA"))
+
+    def test_control_de_filas_atrapa_un_csv_incompleto(self):
+        escribir(self.tmp / "salida" / f"conciliacion_{self.cfg['fecha_corte']}.csv", v.COLUMNAS_SALIDA,
+                 self.res.conciliacion[:-1])
+        self.assertEqual(v.controlar_corrida(self.cfg)[0],
+                         ["control de filas: 512 aceptadas y 511 en el CSV de salida"])
+
+    def test_control_de_filas_sin_filas_nuevas_no_mira_el_csv_anterior(self):
+        corrida_perfecta(self.tmp, self.cfg, "repetido")
+        self.assertEqual(v.controlar_corrida(self.cfg, ID),
+                         ([], "CONTROL DE FILAS: 0 aceptadas, 0 conciliadas -> OK"))
+        self.assertTrue(v.controlar_corrida(self.cfg, "no-existe")[0])
+
     def test_detecta_dos_filas_de_la_misma_corrida(self):
         escribir(self.tmp / "control" / "bitacora.csv", v.COLUMNAS_BITACORA, [self.bitacora, self.bitacora])
         self.assertTrue(any("se esperaba 1 fila" in d for d in self.verificar()))

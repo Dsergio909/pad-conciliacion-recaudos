@@ -28,6 +28,7 @@ Una cifra como `1.500` es mil quinientos en Colombia y uno coma cinco en Estados
 
 - Todo se lee como texto y se normaliza con acciones de texto (`Replace text`, `Parse text` con regex).
 - Las fechas se convierten con un formato escrito en la acción (`Convert text to datetime` con formato propio), nunca con el formato del sistema.
+- El `schema.ini` dice `TextDelimiter=none` para `movimientos.csv` y `trm.csv`. Esos dos los escribe el flujo sin comillas alrededor de nada, y si el motor de Access toma la comilla como delimitador, una sola sin cerrar se traga las filas de abajo: en la muestra quedaban 99 de 512, sin error. La cartera se deja como un CSV normal, porque viene de afuera: un cliente guardado como `"Uno; Dos"` es un solo campo, y sin delimitador se correrían las columnas (probado el 22-dic-2026 con el SQL, fuera de PAD).
 - El `schema.ini` declara el separador, la coma decimal y el formato de fecha. Se probó en este PC con un archivo de punto decimal declarado con `DecimalSymbol=.` y lo leyó bien: manda el `schema.ini`, no Windows.
 - Banco Tres llega en Windows-1252. Las acciones de lectura de PAD no traen esa codificación, así que un `Run PowerShell script` lo pasa a UTF-8 antes de leerlo.
 

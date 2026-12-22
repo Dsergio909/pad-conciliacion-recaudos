@@ -69,7 +69,11 @@ function Correr-Sql([string]$Dir, [string]$Consulta, [string]$Archivo) {
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine((($tabla.Columns | ForEach-Object { $_.ColumnName }) -join ';'))
     foreach ($fila in $tabla.Rows) {
-        $vals = foreach ($c in $tabla.Columns) { if ($fila[$c] -is [DBNull]) { '' } else { [string]$fila[$c] } }
+        # Un texto con comillas o con ; va entre comillas, como en cualquier CSV: si no, leer_csv lo parte mal.
+        $vals = foreach ($c in $tabla.Columns) {
+            $x = if ($fila[$c] -is [DBNull]) { '' } else { [string]$fila[$c] }
+            if ($x -match '["";\r\n]') { '"' + $x.Replace('"', '""') + '"' } else { $x }
+        }
         [void]$sb.AppendLine(($vals -join ';'))
     }
     [IO.File]::WriteAllText($salida, $sb.ToString(), (New-Object System.Text.UTF8Encoding $true))
@@ -97,7 +101,7 @@ $datos = Probar-Conjunto $Carpeta @()
 $datos.Texto | ForEach-Object { Write-Output $_ }
 $datos.TextoSinTrm | ForEach-Object { Write-Output $_ }
 # Casos borde: tolerancia exacta y un peso por fuera (COP y USD), duplicado en otro archivo y en otro banco,
-# ids vacíos y un pago en USD sin TRM vigente seguido del mismo id en pesos.
+# ids vacíos, un pago en USD sin TRM vigente seguido del mismo id en pesos y descripciones con comillas.
 $bordes = Probar-Conjunto (Join-Path (Split-Path $Carpeta -Parent) 'bordes') @('--bordes')
 $bordes.Texto | ForEach-Object { Write-Output "bordes: $_" }
 $bordes.TextoSinTrm | ForEach-Object { Write-Output "bordes: $_" }

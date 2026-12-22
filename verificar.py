@@ -14,6 +14,9 @@ Usos:
         Compara un CSV de conciliación contra el oráculo (escenario limpio).
   py -3.12 verificar.py --comparar-sin-trm <archivo.csv>
         Compara la salida de sql/sin_trm.sql contra los rechazos «sin_trm» del oráculo.
+  py -3.12 verificar.py --control-filas [--id-corrida <GUID>]
+        Revisa que las filas aceptadas sean las mismas que salieron conciliadas. No usa el oráculo, así que
+        sirve con cualquier extracto. Sin --id-corrida mira la última corrida de la bitácora.
   Con --bordes, las dos comparaciones usan los casos borde en vez de los datos de ejemplo.
 
 Solo biblioteca estándar. Python 3.12.
@@ -244,7 +247,9 @@ def simular(entrada: Path, cartera: dict, trm: list[dict], cfg: dict, previos: s
             res.cuarentena.append({"archivo": nombre, "motivo": "encabezados_distintos"})
             continue
         res.procesados.append((h, nombre))
-        for n, campos in enumerate(csv.reader(io.StringIO("\n".join(lineas[1:])), delimiter=sep), start=1):
+        # QUOTE_NONE: el flujo parte cada fila por el separador y nada más. Una comilla es un carácter cualquiera.
+        for n, campos in enumerate(csv.reader(io.StringIO("\n".join(lineas[1:])), delimiter=sep,
+                                              quoting=csv.QUOTE_NONE), start=1):
             res.filas_leidas += 1
             if len(campos) != len(cab):
                 res.rechazos.append({"banco": banco, "archivo": nombre, "linea": str(n), "fecha": "", "monto": "",
@@ -540,13 +545,52 @@ def verificar_corrida(escenario: str, id_corrida: str, cfg: dict,
     return difs, conteos
 
 
-def escribir_informe(escenario: str, id_corrida: str, difs: list[str], conteos: dict, fecha: str) -> Path:
+ESTADOS_BITACORA = ["exactas", "parciales", "sobrepagos", "sin_referencia", "duplicados"]
+
+
+def control_de_filas(fila_bit: dict, filas_csv: list[dict] | None) -> tuple[list[str], str]:
+    """Filas aceptadas = filas conciliadas. Devuelve (diferencias, línea para mostrar).
+
+    No usa el oráculo ni los datos de ejemplo: solo lo que dejó la corrida. Atrapa el caso en que el SQL
+    lee menos filas de las que Leer_y_validar escribió (le pasó con una comilla en una descripción).
+    Con 0 aceptadas el flujo no concilia y el CSV que haya es de una corrida anterior: no se mira.
+    """
+    aceptadas = int(fila_bit.get("filas_aceptadas") or 0)
+    conciliadas = sum(int(fila_bit.get(c) or 0) for c in ESTADOS_BITACORA)
+    difs = []
+    if conciliadas != aceptadas:
+        difs.append(f"control de filas: {aceptadas} aceptadas y {conciliadas} conciliadas")
+    linea = f"CONTROL DE FILAS: {aceptadas} aceptadas, {conciliadas} conciliadas"
+    if aceptadas:
+        en_csv = len(filas_csv or [])
+        if en_csv != aceptadas:
+            difs.append(f"control de filas: {aceptadas} aceptadas y {en_csv} en el CSV de salida")
+        linea += f", {en_csv} en el CSV de salida"
+    return difs, f"{linea} -> {'OK' if not difs else 'NO CUADRA'}"
+
+
+def controlar_corrida(cfg: dict, id_corrida: str | None = None) -> tuple[list[str], str]:
+    """El control de filas sobre lo que hay en raiz_demo: la corrida pedida o la última de la bitácora."""
+    raiz = Path(cfg["raiz_demo"])
+    ruta_bit = raiz / "control" / "bitacora.csv"
+    filas = [r for r in (leer_csv(ruta_bit) if ruta_bit.exists() else [])
+             if id_corrida is None or r["id_corrida"] == id_corrida]
+    if not filas:
+        texto = "control de filas: no hay esa corrida en la bitácora"
+        return [texto], texto
+    ruta_csv = raiz / "salida" / f"conciliacion_{cfg['fecha_corte']}.csv"
+    return control_de_filas(filas[-1], leer_csv(ruta_csv) if ruta_csv.exists() else None)
+
+
+def escribir_informe(escenario: str, id_corrida: str, difs: list[str], conteos: dict, fecha: str,
+                     control: str = "") -> Path:
     out = RAIZ / "resultados" / f"verificacion_{fecha}_{escenario}.md"
     out.parent.mkdir(exist_ok=True)
     lineas = [f"# Verificación del escenario «{escenario}»", "",
               f"- Corrida: `{id_corrida}`",
               f"- Verificado: {dt.datetime.now().astimezone().isoformat(timespec='seconds')}",
-              f"- Diferencias: **{len(difs)}**", "", "## Conteos esperados", ""]
+              f"- Diferencias: **{len(difs)}**"] + ([f"- {control}"] if control else [])
+    lineas += ["", "## Conteos esperados", ""]
     lineas += [f"- {k}: {v}" for k, v in conteos.items()]
     lineas += ["", "## Diferencias", ""] + ([f"- {d}" for d in difs[:500]] or ["Ninguna."])
     out.write_text("\n".join(lineas) + "\n", encoding="utf-8")
@@ -594,8 +638,11 @@ def casos_borde(cfg: dict) -> tuple[list[dict], dict]:
     # Textos que parecen una fórmula (docs/reglas.md §5): salen con ' adelante, salvo el número con signo.
     # Los ids «-2» (número: no se toca) y «=B-3» (sí) de arriba prueban lo mismo en id_transaccion.
     # «-٣» y «+１» llevan dígitos que no son 0-9: no son un número con signo y también salen con '.
+    # 7, 10 y 12 llevan comillas: una sin cerrar al comienzo hacía que el SQL se tragara las filas de abajo.
     descripciones = {1: "=1+1 Caso borde (ficticio)", 2: "-500,00", 3: "@SUMA(A1) Caso borde (ficticio)",
-                     4: "+57 Caso borde (ficticio)", 5: "-Caso borde (ficticio)", 8: "-٣", 9: "+１"}
+                     4: "+57 Caso borde (ficticio)", 5: "-Caso borde (ficticio)", 8: "-٣", 9: "+１",
+                     7: '"Comilla sin cerrar (ficticio)', 10: '"Entre comillas (ficticio)"',
+                     12: 'Tubo de 2" (ficticio)'}
     movs = [{"seq": n, "banco": b, "archivo": a, "linea": n,
              "fecha": sin_trm if (i, mon) == ("B-11", "USD") else fecha, "id_transaccion": i,
              "referencia": r, "moneda": mon, "monto_texto": monto,
@@ -612,7 +659,8 @@ def escribir_intermedios(destino: Path, cfg: dict, bordes: bool = False) -> None
         movimientos = simular(entrada, cartera, trm, cfg, set()).movimientos
     destino.mkdir(parents=True, exist_ok=True)
     with (destino / "movimientos.csv").open("w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f, delimiter=";", lineterminator="\r\n")
+        # Sin comillas alrededor de nada, como lo escribe Leer_y_validar con «Write text to file».
+        w = csv.writer(f, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_NONE, quotechar=None)
         w.writerow(["seq", "banco", "archivo", "linea", "fecha", "fecha_texto", "id_transaccion", "referencia",
                     "moneda", "monto", "monto_texto", "descripcion"])
         for m in movimientos:
@@ -654,6 +702,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--comparar-conciliacion", type=Path)
     p.add_argument("--comparar-sin-trm", type=Path,
                    help="compara la salida de sql/sin_trm.sql contra los rechazos sin_trm del oráculo")
+    p.add_argument("--control-filas", action="store_true",
+                   help="filas aceptadas = filas conciliadas en la última corrida (o en la de --id-corrida)")
     p.add_argument("--bordes", action="store_true",
                    help="con --intermedios o --comparar-*: los casos borde en vez de los datos de ejemplo")
     a = p.parse_args(argv)
@@ -679,14 +729,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"COMPARACION {que} contra oráculo: {len(esperadas)} filas esperadas, "
               f"{len(difs)} diferencias")
         return 0 if not difs else 1
-    if not (a.escenario and a.id_corrida):
-        p.error("falta --escenario y --id-corrida (o --intermedios / --comparar-conciliacion)")
     raiz = Path(cfg["raiz_demo"])
+    if a.control_filas:
+        difs, linea = controlar_corrida(cfg, a.id_corrida)
+        print(linea)
+        return 0 if not difs else 1
+    if not (a.escenario and a.id_corrida):
+        p.error("falta --escenario y --id-corrida (o --intermedios / --comparar-conciliacion / --control-filas)")
     cfg = leer_config(ruta_cfg, raiz / "control" / "config_escenario.txt")
     difs, conteos = verificar_corrida(a.escenario, a.id_corrida, cfg)
-    informe = escribir_informe(a.escenario, a.id_corrida, difs, conteos, cfg["fecha_corte"])
+    difs_control, control = controlar_corrida(cfg, a.id_corrida)
+    difs = difs_control + difs
+    informe = escribir_informe(a.escenario, a.id_corrida, difs, conteos, cfg["fecha_corte"], control)
     for d in difs[:30]:
         print(d)
+    print(control)
     print(f"VERIFICACION {a.escenario}: {len(difs)} diferencias · informe {informe.relative_to(RAIZ)}")
     return 0 if not difs else 1
 

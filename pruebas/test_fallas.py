@@ -140,5 +140,20 @@ class TestFallasCaenDondeDebe(unittest.TestCase):
                     self.fail(f"tipo desconocido {tipo}")
 
 
+class TestLimitesConocidos(unittest.TestCase):
+    def test_repetir_la_corrida_deja_solo_lo_nuevo(self):
+        # README, «Limitaciones conocidas»: el bloqueado de «fallas» entra en la corrida siguiente y, con la misma
+        # fecha de corte, esa salida de 29 filas reemplaza la de 483. Tampoco suma lo pagado en la primera.
+        cfg = v.leer_config(RAIZ / "config.ejemplo.txt")
+        entrada, cartera, trm = v.datos_repo()
+        primera = v.esperado_escenario("fallas", cfg)[0]
+        segunda = v.simular(entrada, cartera, trm, cfg, {h for h, _ in primera.procesados})
+        self.assertEqual((len(primera.conciliacion), len(segunda.conciliacion)), (483, 29))
+        self.assertEqual([a for _, a in segunda.procesados], ["BANCO_DOS_FICTICIO_20261204.csv"])
+        junto = {(r["archivo"], r["linea"]): r["estado"] for r in v.esperado_escenario("limpio", cfg)[0].conciliacion}
+        cambian = {(junto[(r["archivo"], r["linea"])], r["estado"]) for r in segunda.conciliacion} - {(e, e) for e in junto.values()}
+        self.assertEqual(cambian, {("EXACTA", "PARCIAL")})
+
+
 if __name__ == "__main__":
     unittest.main()

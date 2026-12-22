@@ -1,6 +1,6 @@
 # Conciliación de recaudos con Power Automate for desktop
 
-> **Corrió de verdad.** El flujo de Power Automate for desktop corrió el 22-dic-2026 (con los subflujos pegados con nombres genéricos; ver «Sin comprobar») en Power Automate para escritorio 11.2612.152.0 (Windows en español de Colombia), lanzado con `lanzar.ps1`, en los tres escenarios: `verificar.py` dio 0 diferencias en `limpio`, `repetido` y `fallas`. Las cifras están en [Resultados de la corrida real](#resultados-de-la-corrida-real-22-dic-2026) y lo que falta comprobar, en «Sin comprobar». El texto de los cuatro subflujos que ejecutó Power Automate es el mismo de este repo. Su diseño, acción por acción, está en [flujo/DISENO_ACCIONES.md](flujo/DISENO_ACCIONES.md) y el texto de cada subflujo, en [flujo/robin/](flujo/robin/).
+> **Corrió de verdad.** El 22-dic-2026 corrió en Power Automate para escritorio en 3 escenarios (`limpio`, `repetido` y `fallas`), con 0 diferencias contra lo esperado. Las cifras están en [Resultados de la corrida real](#resultados-de-la-corrida-real-22-dic-2026) y lo que falta por probar, en [Sin comprobar](#sin-comprobar).
 
 **Herramientas:** Power Automate for desktop (RPA attended: un robot de software que corre en el PC con alguien presente) · Excel · SQL sobre archivos de texto (motor de Access) · Python y PowerShell para las pruebas.
 
@@ -42,16 +42,17 @@ flowchart TD
     B --> VF[verificar.py: lo compara todo contra el oráculo]
 ```
 
-El resumen se ve así (muestra llenada con los resultados esperados del caso, no con una corrida del flujo):
+Este es el resumen que dejó el flujo en la corrida del 22-dic-2026, escenario `limpio`:
 
-![Resumen de la conciliación, muestra con datos ficticios](docs/capturas/muestra_resumen_1280.png)
+![Resumen de la conciliación que dejó Power Automate el 22-dic-2026, con datos ficticios](docs/capturas/resumen_corrida_1280.png)
 
-En un celular, a 390 de ancho: [docs/capturas/muestra_resumen_390.png](docs/capturas/muestra_resumen_390.png).
+En un celular, a 390 de ancho: [docs/capturas/resumen_corrida_390.png](docs/capturas/resumen_corrida_390.png).
 
 ## Cómo está comprobado
 
 - **Un oráculo aparte.** [verificar.py](verificar.py) recalcula toda la conciliación en Python, sin SQL y sin Power Automate, desde los mismos archivos. Compara, fila por fila, el CSV, la hoja `Detalle` del Excel, los rechazos, la cuarentena y la bitácora que deja el flujo.
-- **El SQL contra el oráculo.** [herramientas/probar_sql.ps1](herramientas/probar_sql.ps1) corre [sql/conciliar.sql](sql/conciliar.sql) y [sql/sin_trm.sql](sql/sin_trm.sql) con la misma cadena de conexión que usa el flujo (`flujo/robin/Conciliar.txt`). Resultado en [resultados/probar_sql.txt](resultados/probar_sql.txt): 512 filas del SQL contra 512 del oráculo, 0 diferencias, y 1 pago en dólares sin TRM vigente, el mismo que rechaza el oráculo. Además corre 12 movimientos de casos borde que los datos de ejemplo no tocan (la tolerancia justo en el límite y un peso por fuera, en pesos y en dólares; el mismo movimiento en el extracto de otro día; el mismo id en otro banco; ids vacíos; un pago en dólares sin TRM seguido del mismo id en pesos; descripciones e ids que empiezan como una fórmula de Excel, que salen con un apóstrofo adelante): 11 conciliados y 1 rechazado, 0 diferencias. La misma prueba confirma que el `schema.ini` (el archivo que le dice al motor de Access el formato de cada columna) manda sobre la configuración regional de Windows.
+- **El SQL contra el oráculo.** [herramientas/probar_sql.ps1](herramientas/probar_sql.ps1) corre [sql/conciliar.sql](sql/conciliar.sql) y [sql/sin_trm.sql](sql/sin_trm.sql) con la misma cadena de conexión que usa el flujo (`flujo/robin/Conciliar.txt`). Resultado en [resultados/probar_sql.txt](resultados/probar_sql.txt): 512 filas del SQL contra 512 del oráculo, 0 diferencias, y 1 pago en dólares sin TRM vigente, el mismo que rechaza el oráculo. Además corre 12 movimientos de casos borde que los datos de ejemplo no tocan (la tolerancia justo en el límite y un peso por fuera, en pesos y en dólares; el mismo movimiento en el extracto de otro día; el mismo id en otro banco; ids vacíos; un pago en dólares sin TRM seguido del mismo id en pesos; descripciones e ids que empiezan como una fórmula de Excel, que salen con un apóstrofo adelante; descripciones con comillas, también una sin cerrar): 11 conciliados y 1 rechazado, 0 diferencias. La misma prueba confirma que el `schema.ini` (el archivo que le dice al motor de Access el formato de cada columna) manda sobre la configuración regional de Windows.
+- **Aceptadas = conciliadas.** `verificar.py` revisa que las filas aceptadas sean las mismas que salieron conciliadas y las mismas que quedaron en el CSV. Ese control no usa el oráculo, así que sirve con cualquier extracto: `py -3.12 verificar.py --control-filas` mira la última corrida de la bitácora. Lo agregué porque una comilla al comienzo de una descripción hacía que el SQL leyera 99 de las 512 filas sin avisar. Ya está arreglado en [sql/schema.ini](sql/schema.ini).
 - **Pruebas con `unittest`** ([resultados/unittest.txt](resultados/unittest.txt)): que el generador de datos dé siempre lo mismo, que cada una de las 13 fallas sembradas exista y termine como se espera, que el oráculo coincida con la verdad del generador, que el verificador encuentre diferencias sembradas a propósito en los tres escenarios (un monto cambiado, una fila de más o de menos, la bitácora mal, la TRM con el origen equivocado, un rechazo cambiado, un archivo que no llegó a cuarentena) y que no haya datos personales en el repo, tampoco en los metadatos del Excel. En GitHub Actions corren solo estas pruebas de Python: el SQL necesita el motor de Access de Windows y el flujo necesita Power Automate for desktop.
 - **El texto de los subflujos, sin abrir PAD.** [herramientas/validar_robin.py](herramientas/validar_robin.py) revisa los archivos de `flujo/robin/`: bloques cerrados, sangría, que cada acción y cada parámetro estén en [flujo/CATALOGO_ACCIONES.md](flujo/CATALOGO_ACCIONES.md) (firmas leídas de la instalación de PAD), que cada variable exista antes de usarse, que los subflujos llamados existan, que lo que entra a PowerShell vaya escapado, que no haya rutas ni datos personales y que el archivo esté en CRLF (el fin de línea de Windows, el que usa PAD al copiar). Su prueba siembra errores en copias y comprueba que los atrapa. No dice si PAD acepta el texto: eso lo mostró la corrida del 22-dic-2026. Después se comparó lo que ejecutó PAD con `flujo/robin/`: los cuatro subflujos tienen 0 líneas distintas, sin contar sangrías ni líneas vacías.
 
@@ -103,9 +104,10 @@ La primera corrida (12-dic-2026, escenario `limpio`) había terminado en `FALLO`
 
 ## Sin comprobar
 
+- **El arreglo de la comilla no ha corrido dentro de Power Automate.** Cambié [sql/schema.ini](sql/schema.ini) el 22-dic-2026, después de las corridas de la tabla. Lo probé fuera de PAD con la misma consulta y la misma cadena de conexión: los tres escenarios dan lo mismo que antes, y con una comilla sin cerrar vuelven las 512 filas. El flujo copia ese archivo en cada corrida, así que no hay que pegar nada otra vez. Tampoco sé cómo escribe PAD una comilla en el CSV de salida.
 - **Lo que se pegó en PAD no es el `Main.txt` del repo tal cual.** Los subflujos se corrieron con los nombres genéricos `Subflow_1` a `Subflow_4`, y el `Main` pegado los llama por esos nombres (`CALL Subflow_1` a `CALL Subflow_4`); el del repo los llama `Preparar`, `Leer_y_validar`, `Conciliar` y `Publicar`. Además, el pegado tenía la ruta de `config.txt` escrita a mano y los formatos de fecha de inicio y fin sin barras (`dd/MM/yyyy HH:mm:ss`); el del repo usa `{REPO}` y `dd\/MM\/yyyy HH\:mm\:ss`. El `Main.txt` del repo, tal cual, no se ha pegado ni corrido, ni los subflujos con sus nombres reales.
 - El resumen HTML y las hojas `Resumen` y `Rechazos` del Excel no tienen revisión automática: el verificador solo compara la hoja `Detalle`. Los de la corrida del 22-dic-2026 los revisó a ojo la IA, en imágenes sacadas de los archivos: el HTML de `limpio` (también a 390 de ancho) y de `fallas`, y el Excel de `limpio`. Las cifras son las de la bitácora, los 27 rechazos salen con su motivo y no hay marcadores sin llenar, celdas con error ni textos cortados. De las 512 filas de `Detalle` se miró la primera página.
-- Lo que `config.txt` guarda como `build_pad` sigue en `sin_comprobar` en la bitácora de estas corridas: la versión de PAD está solo en este texto.
+- Lo que `config.txt` guarda como `build_pad` sigue en `sin_comprobar` en la bitácora de estas corridas y al pie del resumen: la versión de PAD está solo en este texto.
 - Power Automate en la nube y su equivalente ([docs/equivalente_nube.md](docs/equivalente_nube.md)): no se construyó ni se corrió.
 - Caminos que los tres escenarios no recorren, aunque su texto ya corrió: un encabezado con `;` en Banco Dos o Tres, un archivo que queda bloqueado entre Preparar y su lectura, que Excel no abra, que «Handle flow terminating errors» (marcado a mano) atrape un error que sale de un subflujo, y el flujo en un Windows con otra configuración regional.
 - Que dentro de PAD el `'` que se pone a los textos que parecen fórmula quede igual que fuera de PAD: ningún extracto de ejemplo trae una fórmula, así que la corrida no lo tocó (los casos borde de `probar_sql.ps1` sí, fuera de PAD).
@@ -114,6 +116,10 @@ La primera corrida (12-dic-2026, escenario `limpio`) había terminado en `FALLO`
 
 Casos que los datos de ejemplo no traen y que el flujo no resuelve:
 
+- **Repetir la corrida con la misma fecha de corte reemplaza la salida anterior.** Los nombres llevan solo la fecha (`conciliacion_20261204.csv`). Si un extracto quedó bloqueado y entra en la corrida siguiente, esa salida trae solo lo nuevo: en el escenario `fallas` serían 29 filas en vez de las 483 de antes. Qué hacer: guarda una copia de la carpeta `salida\` antes de repetir.
+- **El flujo no recuerda lo pagado en corridas anteriores.** Compara los pagos de la corrida con el saldo que traiga la cartera. Por eso la cartera tiene que llegar actualizada cada día, con los pagos anteriores ya descontados. Si no, la segunda parte de un pago sale `PARCIAL`. Por lo mismo, un movimiento repetido se marca `DUPLICADO` solo si los dos llegan en la misma corrida.
+- **El flujo no avisa si faltan filas.** El control «aceptadas = conciliadas» está en `verificar.py`, no dentro de Power Automate. `lanzar.ps1` lo corre al final; si abres el flujo a mano, hay que correrlo aparte.
+- Una comilla sin cerrar en una fila **rechazada** pasa tal cual a los rechazos. La hoja `Rechazos` del Excel sale de leer ese archivo como CSV, así que ahí podrían juntarse filas (deducido del código, sin comprobar).
 - Un `;` dentro de un campo de Banco Dos o Tres agrega una columna de más en los archivos de trabajo (`trabajo\movimientos.csv` y `trabajo\rechazos.csv`), que usan `;` como separador. Qué hace el SQL con esa fila está sin comprobar.
 - Si la API de la TRM responde con una lista vacía (`[]`), el flujo la toma como respuesta buena: los pagos en dólares salen `sin_trm` y el aviso los cuenta, pero el origen queda como API y no como caché.
 - El oráculo distingue mayúsculas en el id de transacción (`U26-1` y `u26-1` son distintos); el motor de Access podría no distinguirlas. Sin comprobar: ningún id de ejemplo difiere solo en mayúsculas.
@@ -142,16 +148,6 @@ Por qué se hizo así (escritorio y no nube, SQL, todo leído como texto, un or�
 | `resultados/` | Lo que dejaron las pruebas: `unittest`, el SQL contra el oráculo y los informes del verificador de la corrida del 22-dic-2026 |
 | `docs/` | Reglas, formatos de los bancos, decisiones, el equivalente en la nube y la guía de estilo |
 | `revision/` | Un script para pedirle una segunda opinión a una IA local |
-
-## Cómo explicarlo en 2 minutos
-
-> Muchas áreas financieras arman reportes a mano en Excel todos los días. Tomé uno típico: cruzar los pagos que llegan en los extractos de los bancos contra las facturas pendientes.
->
-> Lo armé con Power Automate for desktop porque es lo que se puede usar con una cuenta personal: la versión en la nube ya no la acepta. Inventé una distribuidora, tres bancos con formatos distintos y una semana de pagos, y sembré a propósito trece fallas de las que pasan en la vida real: un pago repetido, una fecha que no existe, un archivo vacío, otro con las columnas cambiadas, uno que el banco manda dos veces.
->
-> El flujo lee todo como texto para no depender de cómo esté configurado Windows, pasa los dólares a pesos con la TRM oficial y concilia con una consulta SQL. Si un archivo viene mal, lo aparta y sigue. Al final deja un Excel, un resumen y una bitácora, también cuando algo falla.
->
-> Para no tener que creerme, hay un verificador que hace toda la conciliación por otro camino, en Python, y la compara fila por fila con lo que deja el flujo. Y probé que el verificador sí encuentra errores cuando los siembro.
 
 ## Sobre cómo lo hice
 

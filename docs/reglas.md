@@ -8,7 +8,7 @@ Los extractos se procesan en orden de nombre. Un archivo que no pasa una de esta
 
 | Orden | Regla | Si falla |
 |---|---|---|
-| 1 | El archivo se puede abrir para leer (nadie lo tiene bloqueado) | `archivo_bloqueado`. Se deja en `entrada\` (no se puede mover un archivo bloqueado) y entra en la próxima corrida |
+| 1 | El archivo se puede abrir para leer (nadie lo tiene bloqueado) | `archivo_bloqueado`. Se deja en `entrada\` (no se puede mover un archivo bloqueado) y entra en la próxima corrida. Ojo: si es con la misma fecha de corte, esa corrida reemplaza la salida anterior (README, «Limitaciones conocidas») |
 | 2 | Su huella SHA-256 no está en `control\procesados.csv` ni salió antes en esta misma corrida (la huella cuenta desde que se calcula, aunque ese primer archivo termine en cuarentena: dos extractos vacíos iguales son uno en cuarentena y otro repetido) | Se mueve a `procesados\` con el sufijo `_repetido` y cuenta en `archivos_repetidos`. No es un error: es la idempotencia |
 | 3 | El nombre empieza por `BANCO_UNO_`, `BANCO_DOS_` o `BANCO_TRES_` | `banco_desconocido` |
 | 4 | Se puede leer con la codificación de su banco (`docs/formatos_bancos.md`). Banco Tres viene en Windows-1252, que «lee» casi cualquier byte: si trae BOM de UTF-8 o tildes que son UTF-8 válido, alguien lo guardó en UTF-8 y tampoco pasa | `codificacion_invalida` |
@@ -52,7 +52,7 @@ Antes de este cambio, una sola fila así dejaba la consulta entera sin resultado
 
 **Monto en pesos.** `monto_cop = Int(monto × TRM + 0,5)` para USD y `Int(monto + 0,5)` para COP. Es redondeo a peso, mitad hacia arriba, igual en Jet SQL y en Python.
 
-**Duplicado.** Dos filas con el mismo banco y el mismo `id_transaccion`, aunque lleguen en extractos de días distintos. La primera (en orden de archivo y de fila) cuenta; las demás quedan `DUPLICADO` y no suman a ninguna factura. Un `id_transaccion` vacío no se compara con nada (en Jet SQL `NULL = NULL` es falso): esa fila nunca es `DUPLICADO`.
+**Duplicado.** Dos filas con el mismo banco y el mismo `id_transaccion`, aunque lleguen en extractos de días distintos, siempre que los dos entren en la misma corrida (el flujo no guarda los movimientos de corridas anteriores). La primera (en orden de archivo y de fila) cuenta; las demás quedan `DUPLICADO` y no suman a ninguna factura. Un `id_transaccion` vacío no se compara con nada (en Jet SQL `NULL = NULL` es falso): esa fila nunca es `DUPLICADO`.
 
 **Total por factura.** Se suman los `monto_cop` de todos los movimientos no duplicados con esa referencia (un cliente puede pagar en dos o tres partes, desde bancos distintos).
 

@@ -1,8 +1,9 @@
 # Verificación del escenario «fallas»
 
-- Corrida: `2d93fcfa-6636-430f-b055-c950e2d6cd73`
-- Verificado: 2026-12-22T10:20:10-05:00
+- Corrida: `ca7a4ab6-e41c-4f15-a7fb-8495cbb3e077`
+- Verificado: 2026-12-22T19:28:28-05:00
 - Diferencias: **0**
+- CONTROL DE FILAS: 483 aceptadas, 483 conciliadas, 483 en el CSV de salida, comparadas una por una -> OK
 
 ## Conteos esperados
 

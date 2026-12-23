@@ -1,8 +1,9 @@
 # Verificación del escenario «limpio»
 
-- Corrida: `8c464d68-3df1-4b7f-95f5-c592eb88fd3a`
-- Verificado: 2026-12-22T10:17:48-05:00
+- Corrida: `2f6dad45-65da-41e2-8725-17e108087e88`
+- Verificado: 2026-12-22T19:25:55-05:00
 - Diferencias: **0**
+- CONTROL DE FILAS: 512 aceptadas, 512 conciliadas, 512 en el CSV de salida, comparadas una por una -> OK
 
 ## Conteos esperados
 
